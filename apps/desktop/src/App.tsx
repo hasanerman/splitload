@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridge, isActive, type Item, type Settings } from "./api";
 import { AddDialog } from "./components/AddDialog";
+import { BrowserCard } from "./components/BrowserCard";
+import { DownloadTable } from "./components/DownloadTable";
 import { Hero } from "./components/Hero";
 import { GearIcon, Mark, PlusIcon } from "./components/icons";
-import { Row } from "./components/Row";
 import { SettingsSheet } from "./components/SettingsSheet";
+import type { Sample } from "./components/SpeedChart";
 import { nameOf, speed } from "./format";
 import { errorText, t } from "./i18n";
 
@@ -21,6 +23,8 @@ const DEFAULT_SETTINGS: Settings = {
 
 const URL_RE = /https?:\/\/[^\s"<>]+/g;
 const THROTTLE_MEMORY_MS = 6000;
+const SAMPLE_EVERY_MS = 1000;
+const MAX_SAMPLES = 4 * 3600;
 
 const order: Record<Item["status"], number> = {
   downloading: 0,
@@ -49,10 +53,21 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const throttleSeen = useRef(new Map<number, { count: number; at: number }>());
   const lastStatus = useRef(new Map<number, Item["status"]>());
+  const history = useRef(new Map<number, Sample[]>());
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
   const upsert = useCallback((item: Item) => {
+    if (item.status === "downloading") {
+      const list = history.current.get(item.id) ?? [];
+      const now = Date.now();
+      if (!list.length || now - list[list.length - 1].t >= SAMPLE_EVERY_MS) {
+        list.push({ t: now, bps: item.live.speed });
+        if (list.length > MAX_SAMPLES) list.shift();
+        history.current.set(item.id, list);
+      }
+    }
     const seen = throttleSeen.current.get(item.id);
     if (!seen || item.live.throttles > seen.count) {
       throttleSeen.current.set(item.id, { count: item.live.throttles, at: seen ? Date.now() : 0 });
@@ -153,13 +168,14 @@ export default function App() {
   }, [openAdd, dialog.open]);
 
   const all = useMemo(() => [...items.values()], [items]);
-  const hero = useMemo(
+  const fastest = useMemo(
     () => all.filter((i) => isActive(i.status)).sort((a, b) => b.live.speed - a.live.speed || a.id - b.id)[0] ?? null,
     [all],
   );
-  const rest = useMemo(
-    () => all.filter((i) => i.id !== hero?.id).sort((a, b) => order[a.status] - order[b.status] || b.addedAt - a.addedAt),
-    [all, hero],
+  const hero = (selectedId != null ? items.get(selectedId) : undefined) ?? fastest;
+  const sorted = useMemo(
+    () => [...all].sort((a, b) => order[a.status] - order[b.status] || b.addedAt - a.addedAt),
+    [all],
   );
   const totalSpeed = all.reduce((a, i) => a + (isActive(i.status) ? i.live.speed : 0), 0);
   const seen = hero ? throttleSeen.current.get(hero.id) : undefined;
@@ -191,24 +207,22 @@ export default function App() {
       <main className="stage">
         <Hero
           item={hero}
+          samples={hero ? (history.current.get(hero.id) ?? []) : []}
           throttledRecently={throttledRecently}
           anyItems={all.length > 0}
           onAdd={() => openAdd()}
-          onPause={act.onPause}
-          onReveal={act.onReveal}
+          {...act}
         />
 
-        {rest.length > 0 && (
-          <section className="list" aria-label={t("queueTitle")}>
-            <h2 className="eyebrow list-title">
-              {t("queueTitle")} <span className="list-count">{rest.length}</span>
-            </h2>
-            <ul>
-              {rest.map((item) => (
-                <Row key={item.id} item={item} {...act} />
-              ))}
-            </ul>
-          </section>
+        <BrowserCard />
+
+        {sorted.length > 0 && (
+          <DownloadTable
+            items={sorted}
+            selectedId={hero?.id ?? null}
+            onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))}
+            {...act}
+          />
         )}
       </main>
 
