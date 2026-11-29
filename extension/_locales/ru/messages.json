@@ -1,0 +1,10 @@
+{
+  "name": { "message": "Splitload менеджер загрузок" },
+  "description": { "message": "Передаёт загрузки в приложение Splitload, чтобы они шли быстрее и могли продолжаться после обрыва." },
+  "menuDownload": { "message": "Скачать через Splitload" },
+  "captureLabel": { "message": "Перехватывать загрузки браузера" },
+  "captureHint": { "message": "Файлы меньше 1 МБ остаются в браузере. Нажмите правой кнопкой на любую ссылку, чтобы отправить её в Splitload." },
+  "statusOk": { "message": "Splitload подключён" },
+  "statusClosed": { "message": "Splitload закрыт. Он запустится сам при следующей загрузке." },
+  "statusMissing": { "message": "Нет связи со Splitload. Откройте приложение один раз, чтобы оно зарегистрировалось." }
+}
