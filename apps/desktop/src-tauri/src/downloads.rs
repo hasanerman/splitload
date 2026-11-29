@@ -141,6 +141,7 @@ impl Downloads {
                     active_ms: 0,
                     run_started_ms: None,
                     finished_at: None,
+                    single_bps: 0.0,
                 };
                 let entry = Entry {
                     rec,

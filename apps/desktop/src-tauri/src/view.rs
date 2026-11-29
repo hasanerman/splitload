@@ -52,6 +52,8 @@ pub struct Record {
     pub run_started_ms: Option<u64>,
     #[serde(default)]
     pub finished_at: Option<u64>,
+    #[serde(default)]
+    pub single_bps: f64,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -83,6 +85,7 @@ pub struct ItemView {
     pub active_ms: u64,
     pub run_started_ms: Option<u64>,
     pub finished_at: Option<u64>,
+    pub single_bps: f64,
     pub live: Live,
 }
 
@@ -102,6 +105,7 @@ impl ItemView {
             active_ms: rec.active_ms,
             run_started_ms: rec.run_started_ms,
             finished_at: rec.finished_at,
+            single_bps: rec.single_bps,
             live: live.clone(),
         }
     }
@@ -116,6 +120,15 @@ pub fn apply(rec: &mut Record, live: &mut Live, p: &Progress) {
         rec.total = p.total;
     }
     rec.downloaded = p.downloaded;
+    // tek baglanti ne aliyo, tarayicinin normal indirmesiyle kiyas icin lazim
+    if p.connections > 0 && p.speed > 0.0 {
+        let per = p.speed / p.connections as f64;
+        rec.single_bps = if rec.single_bps == 0.0 {
+            per
+        } else {
+            rec.single_bps * 0.95 + per * 0.05
+        };
+    }
     *live = Live {
         speed: p.speed,
         connections: p.connections,
