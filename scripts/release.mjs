@@ -14,13 +14,18 @@ function run(cmd, args, cwd = root) {
   execFileSync(cmd, args, { cwd, stdio: "inherit", shell: windows });
 }
 
-const triple = execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(/^host: (.+)$/m)[1].trim();
+const host = execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(/^host: (.+)$/m)[1].trim();
+// ci mac te iki mimari icin --target veriyo, verilmediyse makinenin kendisi
+const at = extra.indexOf("--target");
+const target = at >= 0 ? extra[at + 1] : null;
+const triple = target ?? host;
+const out = target ? join(root, "target", target, "release") : join(root, "target", "release");
 
-run("cargo", ["build", "--release", "-p", "splitload-host"]);
+run("cargo", ["build", "--release", "-p", "splitload-host", ...(target ? ["--target", target] : [])]);
 // tauri sidecar adinin sonunda target triple bekliyo
 const bin = join(desktop, "src-tauri", "binaries");
 mkdirSync(bin, { recursive: true });
-copyFileSync(join(root, "target", "release", `splitload-host${exe}`), join(bin, `splitload-host-${triple}${exe}`));
+copyFileSync(join(out, `splitload-host${exe}`), join(bin, `splitload-host-${triple}${exe}`));
 
 run("node", [join("scripts", "package-extension.mjs")]);
 const configs = ["--config", join("src-tauri", "tauri.release.conf.json")];
