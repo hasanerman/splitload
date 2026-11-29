@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>splitload promo</title>
+    <style>
+      @font-face {
+        font-family: "Plex";
+        font-weight: 500;
+        src: url("../../apps/desktop/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Plex Mono";
+        font-weight: 500;
+        src: url("../../apps/desktop/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #121212;
+        color: #f0f0f0;
+        font-family: "Plex", system-ui, sans-serif;
+        overflow: hidden;
+      }
+      .tile {
+        box-sizing: border-box;
+        height: 100%;
+        display: grid;
+        align-content: center;
+        gap: 6%;
+        padding: 0 8%;
+      }
+      .word {
+        display: flex;
+        align-items: center;
+        gap: 0.35em;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .tag {
+        color: #b3b3b3;
+        font-weight: 500;
+      }
+      .speed {
+        font-family: "Plex Mono", monospace;
+        color: #f25a1d;
+      }
+      .lanes {
+        display: grid;
+        gap: 8px;
+      }
+      .lane {
+        position: relative;
+        height: 10px;
+        border-radius: 5px;
+        background: #262626;
+        overflow: hidden;
+      }
+      .lane i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 5px;
+        background: #f25a1d;
+      }
+      body[data-size="small"] .word { font-size: 44px; }
+      body[data-size="small"] .tag { font-size: 18px; }
+      body[data-size="marquee"] .tile {
+        grid-template-columns: 1.1fr 1fr;
+        align-items: center;
+        gap: 64px;
+        padding: 0 96px;
+      }
+      body[data-size="marquee"] .word { font-size: 84px; }
+      body[data-size="marquee"] .tag { font-size: 30px; margin-top: 12px; }
+      body[data-size="marquee"] .lane { height: 16px; border-radius: 8px; }
+      body[data-size="marquee"] .lanes { gap: 14px; }
+      body[data-size="small"] .lanes { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="tile">
+      <div>
+        <div class="word">splitload</div>
+        <div class="tag">Split it. <span class="speed">Load it faster.</span></div>
+      </div>
+      <div class="lanes">
+        <div class="lane"><i style="left: 0; width: 72%"></i></div>
+        <div class="lane"><i style="left: 0; width: 34%"></i><i style="left: 50%; width: 30%"></i></div>
+        <div class="lane"><i style="left: 0; width: 58%"></i></div>
+        <div class="lane"><i style="left: 0; width: 22%"></i><i style="left: 50%; width: 41%; opacity: 0.45"></i></div>
+      </div>
+    </div>
+    <script>
+      document.body.dataset.size = new URLSearchParams(location.search).get("size") || "small";
+    </script>
+  </body>
+</html>
