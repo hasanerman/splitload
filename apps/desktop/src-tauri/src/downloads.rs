@@ -136,6 +136,9 @@ impl Downloads {
                     downloaded: 0,
                     added_at: now(),
                     headers: req.headers.clone(),
+                    active_ms: 0,
+                    run_started_ms: None,
+                    finished_at: None,
                 };
                 let entry = Entry {
                     rec,
@@ -253,7 +256,7 @@ impl Downloads {
         self.app
             .path()
             .download_dir()
-            .map(|p| p.to_string_lossy().into_owned())
+            .map(|p| p.join("Splitload").to_string_lossy().into_owned())
             .map_err(|e| e.to_string())
     }
 
@@ -335,6 +338,7 @@ impl Downloads {
                 let handle = self.engine.start(job, opts);
                 e.pauser = Some(handle.pauser());
                 e.rec.status = Status::Probing;
+                e.rec.run_started_ms = Some(now_ms());
                 jobs.push((e.rec.id, handle, e.view()));
                 running += 1;
             }
@@ -385,11 +389,15 @@ impl Downloads {
                 return;
             };
             e.pauser = None;
+            if let Some(start) = e.rec.run_started_ms.take() {
+                e.rec.active_ms += now_ms().saturating_sub(start);
+            }
             e.live.speed = 0.0;
             e.live.connections = 0;
             match result {
                 Ok(path) => {
                     e.rec.status = Status::Done;
+                    e.rec.finished_at = Some(now());
                     if let Some(n) = path.file_name() {
                         e.rec.name = Some(n.to_string_lossy().into_owned());
                     }
@@ -452,6 +460,13 @@ fn header_map(pairs: &[(String, String)]) -> HeaderMap {
         }
     }
     map
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 fn now() -> u64 {

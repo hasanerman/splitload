@@ -23,6 +23,7 @@ impl Store {
             if r.status.is_active() {
                 r.status = Status::Queued;
             }
+            r.run_started_ms = None;
         }
         records
     }

@@ -46,6 +46,12 @@ pub struct Record {
     pub added_at: u64,
     #[serde(default)]
     pub headers: Vec<(String, String)>,
+    #[serde(default)]
+    pub active_ms: u64,
+    #[serde(default)]
+    pub run_started_ms: Option<u64>,
+    #[serde(default)]
+    pub finished_at: Option<u64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -74,6 +80,9 @@ pub struct ItemView {
     pub total: Option<u64>,
     pub downloaded: u64,
     pub added_at: u64,
+    pub active_ms: u64,
+    pub run_started_ms: Option<u64>,
+    pub finished_at: Option<u64>,
     pub live: Live,
 }
 
@@ -90,6 +99,9 @@ impl ItemView {
             total: rec.total,
             downloaded: rec.downloaded,
             added_at: rec.added_at,
+            active_ms: rec.active_ms,
+            run_started_ms: rec.run_started_ms,
+            finished_at: rec.finished_at,
             live: live.clone(),
         }
     }
