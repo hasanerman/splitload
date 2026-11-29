@@ -55,7 +55,8 @@ export function AddDialog({ open, initial, defaultDir, onOpenChange }: Props) {
     const { lines, bad } = parseLinks(links);
     if (lines.length === 0) return setError(t("errEmpty"));
     if (bad) return setError(`${t("errInvalid")} ${bad}`);
-    if (single && sha.trim() && !SHA.test(sha.trim())) return setError(t("errSha"));
+    if (single && sha.trim() && !SHA.test(sha.trim()))
+      return setError(t("errSha"));
     setBusy(true);
     try {
       await bridge.add({
@@ -89,7 +90,9 @@ export function AddDialog({ open, initial, defaultDir, onOpenChange }: Props) {
             area.current?.focus();
           }}
         >
-          <Dialog.Title className="sheet-title">{t("dialogTitle")}</Dialog.Title>
+          <Dialog.Title className="sheet-title">
+            {t("dialogTitle")}
+          </Dialog.Title>
           <form onSubmit={submit} className="sheet-form">
             <label className="field">
               <span className="field-label">{t("dialogLinks")}</span>
@@ -107,7 +110,9 @@ export function AddDialog({ open, initial, defaultDir, onOpenChange }: Props) {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
                 }}
               />
-              <Dialog.Description className="field-hint">{t("dialogLinksHint")}</Dialog.Description>
+              <Dialog.Description className="field-hint">
+                {t("dialogLinksHint")}
+              </Dialog.Description>
             </label>
 
             <div className="field">
@@ -133,13 +138,21 @@ export function AddDialog({ open, initial, defaultDir, onOpenChange }: Props) {
                     min={1}
                     max={32}
                     value={connections}
-                    onChange={(e) => setConnections(Math.min(32, Math.max(1, Number(e.target.value) || 1)))}
+                    onChange={(e) =>
+                      setConnections(
+                        Math.min(32, Math.max(1, Number(e.target.value) || 1)),
+                      )
+                    }
                   />
                 </label>
                 {single && (
                   <label className="field">
                     <span className="field-label">{t("dialogName")}</span>
-                    <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+                    <input
+                      className="input"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                     <span className="field-hint">{t("dialogNameHint")}</span>
                   </label>
                 )}
@@ -173,7 +186,11 @@ export function AddDialog({ open, initial, defaultDir, onOpenChange }: Props) {
                   {t("dialogCancel")}
                 </button>
               </Dialog.Close>
-              <button type="submit" className="btn btn--primary" disabled={busy}>
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={busy}
+              >
                 {t("dialogSubmit")}
                 {lines.length > 1 ? ` (${lines.length})` : ""}
               </button>

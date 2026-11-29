@@ -6,6 +6,7 @@ import { DownloadTable } from "./components/DownloadTable";
 import { Hero } from "./components/Hero";
 import {
   GitHubIcon,
+  HistoryIcon,
   ListIcon,
   Mark,
   MinimizeIcon,
@@ -79,7 +80,7 @@ export default function App() {
   const [defaultDir, setDefaultDir] = useState("");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [view, setView] = useState<{
-    page: "main" | "settings";
+    page: "main" | "history" | "settings";
     focus: Row | null;
   }>({ page: "main", focus: null });
   const [version, setVersion] = useState("");
@@ -274,6 +275,17 @@ export default function App() {
       ),
     [all],
   );
+  const current = useMemo(
+    () => sorted.filter((i) => i.status !== "done"),
+    [sorted],
+  );
+  const finished = useMemo(
+    () =>
+      all
+        .filter((i) => i.status === "done")
+        .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0)),
+    [all],
+  );
   const totalSpeed = all.reduce(
     (a, i) => a + (isActive(i.status) ? i.live.speed : 0),
     0,
@@ -305,16 +317,16 @@ export default function App() {
         >
           <ListIcon size={18} />
         </button>
-        <span className="rail-gap" data-tauri-drag-region />
         <button
           className="rail-btn"
-          aria-current={view.page === "settings" ? "page" : undefined}
-          onClick={() => setView({ page: "settings", focus: null })}
-          aria-label={t("settings")}
-          title={t("settings")}
+          aria-current={view.page === "history" ? "page" : undefined}
+          onClick={() => setView({ page: "history", focus: null })}
+          aria-label={t("pageHistory")}
+          title={t("pageHistory")}
         >
-          <SlidersIcon size={18} />
+          <HistoryIcon size={18} />
         </button>
+        <span className="rail-gap" data-tauri-drag-region />
         <button
           className="rail-btn"
           onClick={() => bridge.openRepo()}
@@ -328,7 +340,11 @@ export default function App() {
       <div className="pane">
         <header className="topbar" data-tauri-drag-region>
           <h1 className="page-title" data-tauri-drag-region>
-            {view.page === "settings" ? t("settings") : t("pageDownloads")}
+            {view.page === "settings"
+              ? t("settings")
+              : view.page === "history"
+                ? t("pageHistory")
+                : t("pageDownloads")}
           </h1>
           <span className="topbar-speed" data-tauri-drag-region>
             {totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}
@@ -343,6 +359,20 @@ export default function App() {
           )}
           <button className="btn btn--primary" onClick={() => openAdd()}>
             <PlusIcon /> {t("addLink")}
+          </button>
+          <button
+            className="icon-btn"
+            aria-pressed={view.page === "settings"}
+            onClick={() =>
+              setView((v) => ({
+                page: v.page === "settings" ? "main" : "settings",
+                focus: null,
+              }))
+            }
+            aria-label={t("settings")}
+            title={t("settings")}
+          >
+            <SlidersIcon />
           </button>
           <button
             className="icon-btn win-btn"
@@ -366,6 +396,21 @@ export default function App() {
             onCheckUpdate={() => checkUpdate(false)}
             onInstallUpdate={installUpdate}
           />
+        ) : view.page === "history" ? (
+          <main className="stage">
+            {finished.length > 0 ? (
+              <DownloadTable
+                items={finished}
+                selectedId={null}
+                showFinished
+                chips={false}
+                onSelect={() => {}}
+                {...act}
+              />
+            ) : (
+              <p className="page-empty">{t("historyEmpty")}</p>
+            )}
+          </main>
         ) : (
           <main className="stage">
             <Hero
@@ -406,11 +451,11 @@ export default function App() {
               </section>
             )}
 
-            {sorted.length > 0 && (
+            {current.length > 0 && (
               <DownloadTable
-                items={sorted}
+                items={current}
                 selectedId={hero?.id ?? null}
-                showFinished={settings.showFinished}
+                showFinished={false}
                 onSelect={(id) =>
                   setSelectedId((cur) => (cur === id ? null : id))
                 }

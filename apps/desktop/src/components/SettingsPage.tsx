@@ -1,11 +1,26 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { bridge, type LinkStatus, type Settings, type Theme, type UpdateInfo } from "../api";
+import {
+  bridge,
+  type LinkStatus,
+  type Settings,
+  type Theme,
+  type UpdateInfo,
+} from "../api";
 import { LANGS, t, type LangChoice } from "../i18n";
 import { ChevronIcon, GitHubIcon } from "./icons";
 
 const MB = 1024 * 1024;
 
-export type Row = "folder" | "speed" | "schedule" | "startup" | "notify" | "language" | "theme" | "browser" | "updates";
+export type Row =
+  | "folder"
+  | "speed"
+  | "schedule"
+  | "startup"
+  | "notify"
+  | "language"
+  | "theme"
+  | "browser"
+  | "updates";
 
 export type UpdateState = {
   phase: "idle" | "checking" | "current" | "ready" | "installing" | "error";
@@ -72,12 +87,25 @@ function Switch({
         <span className="opt-label">{label}</span>
         {hint && <span className="opt-hint">{hint}</span>}
       </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
     </label>
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
   return (
     <label className="opt">
       <span className="opt-text">
@@ -104,7 +132,13 @@ function Segmented<T extends string>({
     <div className="segmented" role="radiogroup">
       {items.map(([v, label]) => (
         <label key={v} className="segment">
-          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />
+          <input
+            type="radio"
+            name={name}
+            value={v}
+            checked={value === v}
+            onChange={() => onChange(v)}
+          />
           <span>{label}</span>
         </label>
       ))}
@@ -121,20 +155,26 @@ export function SettingsPage(p: Props) {
 
   useEffect(() => setOpen(p.focus), [p.focus]);
   useEffect(() => {
-    bridge.browserStatus().then(setLink).catch(() => setLink(null));
+    bridge
+      .browserStatus()
+      .then(setLink)
+      .catch(() => setLink(null));
   }, []);
 
   const patch = (x: Partial<Settings>) => p.onChange({ ...settings, ...x });
   const dir = settings.downloadDir ?? p.defaultDir;
   const linked = !!link && link.registered && link.listening;
   const langName =
-    settings.language === "system" ? t("langSystem") : (LANGS.find(([l]) => l === settings.language)?.[1] ?? "");
+    settings.language === "system"
+      ? t("langSystem")
+      : (LANGS.find(([l]) => l === settings.language)?.[1] ?? "");
   const themes: [Theme, string][] = [
     ["system", t("themeSystem")],
     ["dark", t("themeDark")],
     ["light", t("themeLight")],
   ];
-  const notifyCount = Number(settings.notifyDone) + Number(settings.notifyFailed);
+  const notifyCount =
+    Number(settings.notifyDone) + Number(settings.notifyFailed);
   const u = p.update;
   const hasUpdate = u.phase === "ready" || u.phase === "installing";
   const updateSummary = hasUpdate
@@ -145,7 +185,13 @@ export function SettingsPage(p: Props) {
         ? t("updateFailed")
         : t("upToDate");
 
-  const rows: { id: Row; title: string; summary: string; tone?: "good" | "warn"; body: ReactNode }[] = [
+  const rows: {
+    id: Row;
+    title: string;
+    summary: string;
+    tone?: "good" | "warn";
+    body: ReactNode;
+  }[] = [
     {
       id: "folder",
       title: t("dialogFolder"),
@@ -168,12 +214,6 @@ export function SettingsPage(p: Props) {
             </button>
           </div>
           <Switch
-            label={t("setShowFinished")}
-            hint={t("setShowFinishedHint")}
-            checked={settings.showFinished}
-            onChange={(v) => patch({ showFinished: v })}
-          />
-          <Switch
             label={t("setSortByType")}
             hint={t("setSortByTypeHint")}
             checked={settings.sortByType}
@@ -186,12 +226,19 @@ export function SettingsPage(p: Props) {
       id: "speed",
       title: t("rowSpeed"),
       summary: `${settings.maxActive} × ${settings.connections} · ${
-        settings.speedLimit ? `${Math.round((settings.speedLimit / MB) * 10) / 10} MB/s` : t("unlimited")
+        settings.speedLimit
+          ? `${Math.round((settings.speedLimit / MB) * 10) / 10} MB/s`
+          : t("unlimited")
       }`,
       body: (
         <>
           <Field label={t("setParallel")} hint={t("setParallelHint")}>
-            <NumberField value={settings.maxActive} min={1} max={8} onCommit={(n) => patch({ maxActive: Math.round(n) })} />
+            <NumberField
+              value={settings.maxActive}
+              min={1}
+              max={8}
+              onCommit={(n) => patch({ maxActive: Math.round(n) })}
+            />
           </Field>
           <Field label={t("setConnections")} hint={t("setConnectionsHint")}>
             <NumberField
@@ -215,7 +262,9 @@ export function SettingsPage(p: Props) {
     {
       id: "schedule",
       title: t("setSchedule"),
-      summary: settings.scheduleOn ? `${settings.scheduleFrom}–${settings.scheduleTo}` : t("off"),
+      summary: settings.scheduleOn
+        ? `${settings.scheduleFrom}–${settings.scheduleTo}`
+        : t("off"),
       body: (
         <>
           <Switch
@@ -231,7 +280,9 @@ export function SettingsPage(p: Props) {
               className="input input--time"
               value={settings.scheduleFrom}
               disabled={!settings.scheduleOn}
-              onChange={(e) => e.target.value && patch({ scheduleFrom: e.target.value })}
+              onChange={(e) =>
+                e.target.value && patch({ scheduleFrom: e.target.value })
+              }
             />
             <span className="schedule-dash" aria-hidden="true">
               –
@@ -242,7 +293,9 @@ export function SettingsPage(p: Props) {
               className="input input--time"
               value={settings.scheduleTo}
               disabled={!settings.scheduleOn}
-              onChange={(e) => e.target.value && patch({ scheduleTo: e.target.value })}
+              onChange={(e) =>
+                e.target.value && patch({ scheduleTo: e.target.value })
+              }
             />
           </div>
         </>
@@ -272,10 +325,19 @@ export function SettingsPage(p: Props) {
     {
       id: "notify",
       title: t("setNotify"),
-      summary: notifyCount === 2 ? t("on") : notifyCount === 0 ? t("off") : t("partly"),
+      summary:
+        notifyCount === 2
+          ? t("on")
+          : notifyCount === 0
+            ? t("off")
+            : t("partly"),
       body: (
         <>
-          <Switch label={t("setNotifyDone")} checked={settings.notifyDone} onChange={(v) => patch({ notifyDone: v })} />
+          <Switch
+            label={t("setNotifyDone")}
+            checked={settings.notifyDone}
+            onChange={(v) => patch({ notifyDone: v })}
+          />
           <Switch
             label={t("setNotifyFailed")}
             checked={settings.notifyFailed}
@@ -301,7 +363,14 @@ export function SettingsPage(p: Props) {
       id: "theme",
       title: t("setTheme"),
       summary: themes.find(([v]) => v === settings.theme)?.[1] ?? "",
-      body: <Segmented<Theme> name="theme" value={settings.theme} items={themes} onChange={(v) => patch({ theme: v })} />,
+      body: (
+        <Segmented<Theme>
+          name="theme"
+          value={settings.theme}
+          items={themes}
+          onChange={(v) => patch({ theme: v })}
+        />
+      ),
     },
     {
       id: "browser",
@@ -310,8 +379,14 @@ export function SettingsPage(p: Props) {
       tone: link ? (linked ? "good" : "warn") : undefined,
       body: (
         <>
-          <Switch label={t("setAccept")} checked={settings.acceptBrowser} onChange={(v) => patch({ acceptBrowser: v })} />
-          {link && !linked && <p className="opt-hint">{`${t("browserProblem")} ${link.problem ?? ""}`}</p>}
+          <Switch
+            label={t("setAccept")}
+            checked={settings.acceptBrowser}
+            onChange={(v) => patch({ acceptBrowser: v })}
+          />
+          {link && !linked && (
+            <p className="opt-hint">{`${t("browserProblem")} ${link.problem ?? ""}`}</p>
+          )}
           <p className="opt-hint">{t("browserHowTo")}</p>
           {link && (
             <div className="opt opt--static">
@@ -331,17 +406,29 @@ export function SettingsPage(p: Props) {
         <div className="update">
           <div className="opt opt--static">
             <span className="opt-text">
-              <span className="opt-label">{hasUpdate ? `${t("newVersion")} ${u.info?.version}` : t("upToDate")}</span>
+              <span className="opt-label">
+                {hasUpdate
+                  ? `${t("newVersion")} ${u.info?.version}`
+                  : t("upToDate")}
+              </span>
               <span className="opt-hint">
                 {t("currentVersion")} {p.version}
               </span>
             </span>
             {hasUpdate ? (
-              <button className="btn btn--primary" disabled={u.phase === "installing"} onClick={p.onInstallUpdate}>
+              <button
+                className="btn btn--primary"
+                disabled={u.phase === "installing"}
+                onClick={p.onInstallUpdate}
+              >
                 {u.phase === "installing" ? t("updating") : t("installNow")}
               </button>
             ) : (
-              <button className="btn btn--quiet" disabled={u.phase === "checking"} onClick={p.onCheckUpdate}>
+              <button
+                className="btn btn--quiet"
+                disabled={u.phase === "checking"}
+                onClick={p.onCheckUpdate}
+              >
                 {u.phase === "checking" ? t("checking") : t("checkNow")}
               </button>
             )}
@@ -362,7 +449,6 @@ export function SettingsPage(p: Props) {
 
   return (
     <section className="settings">
-
       <div className="rows">
         {rows.map((r) => {
           const isOpen = open === r.id;

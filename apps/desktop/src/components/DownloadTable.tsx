@@ -2,7 +2,16 @@ import { useState } from "react";
 import { averageSpeed, elapsedMs, isActive, type Item } from "../api";
 import { bytes, duration, eta, host, nameOf, ratio, speed } from "../format";
 import { errorText, t } from "../i18n";
-import { CheckIcon, FolderIcon, InfoIcon, OpenIcon, PauseIcon, PlayIcon, RemoveIcon, RetryIcon } from "./icons";
+import {
+  CheckIcon,
+  FolderIcon,
+  InfoIcon,
+  OpenIcon,
+  PauseIcon,
+  PlayIcon,
+  RemoveIcon,
+  RetryIcon,
+} from "./icons";
 import { MiniBar } from "./Lanes";
 import { toneStyle } from "../colors";
 
@@ -20,6 +29,7 @@ type Props = Actions & {
   items: Item[];
   selectedId: number | null;
   showFinished: boolean;
+  chips?: boolean;
   onSelect: (id: number) => void;
 };
 
@@ -35,15 +45,27 @@ const tone: Record<Item["status"], string> = {
 
 const matches: Record<Filter, (i: Item) => boolean> = {
   all: () => true,
-  active: (i) => isActive(i.status) || i.status === "queued" || i.status === "paused",
+  active: (i) =>
+    isActive(i.status) || i.status === "queued" || i.status === "paused",
   done: (i) => i.status === "done",
   failed: (i) => i.status === "failed",
 };
 
-export type Saving = { took: number; single: number; singleMs: number; savedMs: number };
+export type Saving = {
+  took: number;
+  single: number;
+  singleMs: number;
+  savedMs: number;
+};
 
 export function saving(item: Item): Saving | null {
-  if (item.status !== "done" || !item.total || item.singleBps <= 0 || item.activeMs <= 0) return null;
+  if (
+    item.status !== "done" ||
+    !item.total ||
+    item.singleBps <= 0 ||
+    item.activeMs <= 0
+  )
+    return null;
   const singleMs = (item.total / item.singleBps) * 1000;
   const savedMs = singleMs - item.activeMs;
   // birkac saniyelik fark gurultu, gostermeye degmez
@@ -72,7 +94,8 @@ function stateText(item: Item): string {
 
 function metaText(item: Item, avg: number): string {
   if (item.status === "failed") return errorText(item.error);
-  if (item.status === "done") return [bytes(item.total), duration(elapsedMs(item))].join(" · ");
+  if (item.status === "done")
+    return [bytes(item.total), duration(elapsedMs(item))].join(" · ");
   const parts = [`${bytes(item.downloaded)} / ${bytes(item.total)}`];
   if (item.status === "downloading") parts.push(speed(item.live.speed));
   if (item.total && avg > 1024 && isActive(item.status)) {
@@ -136,33 +159,70 @@ function RowActions({
         </button>
       )}
       {isActive(item.status) || item.status === "queued" ? (
-        <button className="icon-btn" onClick={stop(onPause)} aria-label={t("pause")} title={t("pause")}>
+        <button
+          className="icon-btn"
+          onClick={stop(onPause)}
+          aria-label={t("pause")}
+          title={t("pause")}
+        >
           <PauseIcon />
         </button>
       ) : item.status === "paused" ? (
-        <button className="icon-btn" onClick={stop(onResume)} aria-label={t("resume")} title={t("resume")}>
+        <button
+          className="icon-btn"
+          onClick={stop(onResume)}
+          aria-label={t("resume")}
+          title={t("resume")}
+        >
           <PlayIcon />
         </button>
       ) : item.status === "failed" ? (
-        <button className="icon-btn" onClick={stop(onResume)} aria-label={t("retry")} title={t("retry")}>
+        <button
+          className="icon-btn"
+          onClick={stop(onResume)}
+          aria-label={t("retry")}
+          title={t("retry")}
+        >
           <RetryIcon />
         </button>
       ) : (
-        <button className="icon-btn" onClick={stop(onOpen)} aria-label={t("openFile")} title={t("openFile")}>
+        <button
+          className="icon-btn"
+          onClick={stop(onOpen)}
+          aria-label={t("openFile")}
+          title={t("openFile")}
+        >
           <OpenIcon />
         </button>
       )}
-      <button className="icon-btn" onClick={stop(onReveal)} aria-label={t("openFolder")} title={t("openFolder")}>
+      <button
+        className="icon-btn"
+        onClick={stop(onReveal)}
+        aria-label={t("openFolder")}
+        title={t("openFolder")}
+      >
         <FolderIcon />
       </button>
-      <button className="icon-btn" onClick={stop(onRemove)} aria-label={t("remove")} title={t("remove")}>
+      <button
+        className="icon-btn"
+        onClick={stop(onRemove)}
+        aria-label={t("remove")}
+        title={t("remove")}
+      >
         <RemoveIcon />
       </button>
     </div>
   );
 }
 
-export function DownloadTable({ items, selectedId, showFinished, onSelect, ...actions }: Props) {
+export function DownloadTable({
+  items,
+  selectedId,
+  showFinished,
+  chips = true,
+  onSelect,
+  ...actions
+}: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [infoId, setInfoId] = useState<number | null>(null);
   const now = Date.now();
@@ -171,24 +231,38 @@ export function DownloadTable({ items, selectedId, showFinished, onSelect, ...ac
   const filters: [Filter, string][] = [
     ["all", t("filterAll")],
     ["active", t("filterActive")],
-    ...(showFinished ? ([["done", t("filterDone")]] as [Filter, string][]) : []),
+    ...(showFinished
+      ? ([["done", t("filterDone")]] as [Filter, string][])
+      : []),
     ["failed", t("filterFailed")],
   ];
-  const totalSaved = items.reduce((sum, i) => sum + (saving(i)?.savedMs ?? 0), 0);
+  const totalSaved = items.reduce(
+    (sum, i) => sum + (saving(i)?.savedMs ?? 0),
+    0,
+  );
 
   if (pool.length === 0) return null;
 
   return (
     <section className="list" aria-label={t("queueTitle")}>
       <div className="list-head">
-        <div className="chips">
-          {filters.map(([key, label]) => (
-            <button key={key} className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-              {label}
-              <span className="chip-count">{pool.filter(matches[key]).length}</span>
-            </button>
-          ))}
-        </div>
+        {chips && (
+          <div className="chips">
+            {filters.map(([key, label]) => (
+              <button
+                key={key}
+                className="chip"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+              >
+                {label}
+                <span className="chip-count">
+                  {pool.filter(matches[key]).length}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         {totalSaved >= 60_000 && (
           <span className="list-saved" title={t("savedTotalHint")}>
             {t("savedTotal")} {duration(totalSaved)}
@@ -200,7 +274,8 @@ export function DownloadTable({ items, selectedId, showFinished, onSelect, ...ac
         {shown.length === 0 && <li className="dl-empty">{t("emptyList")}</li>}
         {shown.map((item) => {
           const avg = averageSpeed(item, now);
-          const progress = item.status === "done" ? 1 : ratio(item.downloaded, item.total);
+          const progress =
+            item.status === "done" ? 1 : ratio(item.downloaded, item.total);
           const s = saving(item);
           const infoOpen = infoId === item.id;
           return (
@@ -226,7 +301,9 @@ export function DownloadTable({ items, selectedId, showFinished, onSelect, ...ac
                   {...actions}
                 />
               </div>
-              {item.status !== "done" && <MiniBar value={progress} tone={tone[item.status]} />}
+              {item.status !== "done" && (
+                <MiniBar value={progress} tone={tone[item.status]} />
+              )}
               <div className="dl-meta">
                 <span className="dl-sub" title={item.url}>
                   {metaText(item, avg)}

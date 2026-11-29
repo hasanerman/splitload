@@ -1906,3 +1906,28 @@ tr[aria-selected="true"] .row-actions {
   box-shadow: none;
   background: var(--bed-raised);
 }
+
+.page-empty {
+  margin: var(--s8) 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--silt);
+}
+
+.connect-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.connect-foot .connect-wait {
+  margin: 0;
+}
+
+.connect-page {
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  background: var(--bed);
+  user-select: all;
+}

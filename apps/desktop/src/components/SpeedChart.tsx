@@ -42,7 +42,13 @@ function nearest(samples: Sample[], tt: number): number {
   return lo;
 }
 
-export function SpeedChart({ samples, average }: { samples: Sample[]; average: number }) {
+export function SpeedChart({
+  samples,
+  average,
+}: {
+  samples: Sample[];
+  average: number;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
@@ -50,7 +56,9 @@ export function SpeedChart({ samples, average }: { samples: Sample[]; average: n
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.floor(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) =>
+      setW(Math.max(280, Math.floor(e.contentRect.width))),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -70,8 +78,14 @@ export function SpeedChart({ samples, average }: { samples: Sample[]; average: n
   const x = (tt: number) => PAD.l + ((tt - t0) / (tEnd - t0)) * plotW;
   const y = (b: number) => PAD.t + (1 - Math.min(b, yMax) / yMax) * plotH;
 
-  const line = samples.map((s, i) => `${i ? "L" : "M"}${x(s.t).toFixed(1)},${y(s.bps).toFixed(1)}`).join("");
-  const area = ready ? `${line}L${x(tLast).toFixed(1)},${y(0)}L${x(t0).toFixed(1)},${y(0)}Z` : "";
+  const line = samples
+    .map(
+      (s, i) => `${i ? "L" : "M"}${x(s.t).toFixed(1)},${y(s.bps).toFixed(1)}`,
+    )
+    .join("");
+  const area = ready
+    ? `${line}L${x(tLast).toFixed(1)},${y(0)}L${x(t0).toFixed(1)},${y(0)}Z`
+    : "";
   const minutes: number[] = [];
   for (let m = 0; m <= spanMin + 1e-6; m += step) minutes.push(m);
   const yTicks = [0, yMax / 2, yMax];
@@ -104,17 +118,42 @@ export function SpeedChart({ samples, average }: { samples: Sample[]; average: n
           >
             {yTicks.map((v) => (
               <g key={v}>
-                <line className="chart-grid" x1={PAD.l} x2={w - PAD.r} y1={y(v)} y2={y(v)} />
-                <text className="chart-tick" x={PAD.l - 10} y={y(v)} textAnchor="end" dominantBaseline="middle">
+                <line
+                  className="chart-grid"
+                  x1={PAD.l}
+                  x2={w - PAD.r}
+                  y1={y(v)}
+                  y2={y(v)}
+                />
+                <text
+                  className="chart-tick"
+                  x={PAD.l - 10}
+                  y={y(v)}
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                >
                   {tick(v)}
                 </text>
               </g>
             ))}
             {minutes.map((m, i) => (
               <g key={m}>
-                {m > 0 && <line className="chart-grid chart-grid--minute" x1={x(t0 + m * 60_000)} x2={x(t0 + m * 60_000)} y1={PAD.t} y2={H - PAD.b} />}
+                {m > 0 && (
+                  <line
+                    className="chart-grid chart-grid--minute"
+                    x1={x(t0 + m * 60_000)}
+                    x2={x(t0 + m * 60_000)}
+                    y1={PAD.t}
+                    y2={H - PAD.b}
+                  />
+                )}
                 {i % labelEvery === 0 && (
-                  <text className="chart-tick" x={x(t0 + m * 60_000)} y={H - 8} textAnchor={m === 0 ? "start" : "middle"}>
+                  <text
+                    className="chart-tick"
+                    x={x(t0 + m * 60_000)}
+                    y={H - 8}
+                    textAnchor={m === 0 ? "start" : "middle"}
+                  >
                     {m === 0 ? "0" : `${m} ${MIN_LABEL[lang]}`}
                   </text>
                 )}
@@ -124,23 +163,50 @@ export function SpeedChart({ samples, average }: { samples: Sample[]; average: n
             <path className="chart-line" d={line} />
             {average > 0 && (
               <g>
-                <line className="chart-avg" x1={PAD.l} x2={w - PAD.r} y1={y(average)} y2={y(average)} />
-                <text className="chart-avg-label" x={w - PAD.r} y={y(average) - 6} textAnchor="end">
+                <line
+                  className="chart-avg"
+                  x1={PAD.l}
+                  x2={w - PAD.r}
+                  y1={y(average)}
+                  y2={y(average)}
+                />
+                <text
+                  className="chart-avg-label"
+                  x={w - PAD.r}
+                  y={y(average) - 6}
+                  textAnchor="end"
+                >
                   {t("chartAvg")} {speed(average)}
                 </text>
               </g>
             )}
             {hovered && (
               <g>
-                <line className="chart-cross" x1={x(hovered.t)} x2={x(hovered.t)} y1={PAD.t} y2={H - PAD.b} />
-                <circle className="chart-dot" cx={x(hovered.t)} cy={y(hovered.bps)} r={4} />
+                <line
+                  className="chart-cross"
+                  x1={x(hovered.t)}
+                  x2={x(hovered.t)}
+                  y1={PAD.t}
+                  y2={H - PAD.b}
+                />
+                <circle
+                  className="chart-dot"
+                  cx={x(hovered.t)}
+                  cy={y(hovered.bps)}
+                  r={4}
+                />
               </g>
             )}
           </svg>
           {hovered && (
             <div
               className="chart-tip"
-              style={{ left: Math.min(Math.max(x(hovered.t), PAD.l + 60), w - PAD.r - 60) }}
+              style={{
+                left: Math.min(
+                  Math.max(x(hovered.t), PAD.l + 60),
+                  w - PAD.r - 60,
+                ),
+              }}
               role="status"
             >
               <span className="chart-tip-time">{duration(hovered.t - t0)}</span>
