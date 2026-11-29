@@ -254,6 +254,9 @@ export const mockBridge: Bridge = {
   async appVersion() {
     return "0.1.0";
   },
+  async hideWindow() {
+    console.info("hide");
+  },
   async quit() {
     console.info("quit");
   },

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { bridge, type LinkStatus, type Settings, type Theme, type UpdateInfo } from "../api";
 import { LANGS, t, type LangChoice } from "../i18n";
-import { BackIcon, ChevronIcon, GitHubIcon } from "./icons";
+import { ChevronIcon, GitHubIcon } from "./icons";
 
 const MB = 1024 * 1024;
 
@@ -362,12 +362,6 @@ export function SettingsPage(p: Props) {
 
   return (
     <section className="settings">
-      <header className="settings-head">
-        <button className="icon-btn" onClick={p.onBack} aria-label={t("close")}>
-          <BackIcon />
-        </button>
-        <h1 className="settings-title">{t("settings")}</h1>
-      </header>
 
       <div className="rows">
         {rows.map((r) => {

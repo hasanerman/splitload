@@ -4,7 +4,7 @@ import { lang, t } from "../i18n";
 
 export type Sample = { t: number; bps: number };
 
-const H = 156;
+const H = 96;
 const PAD = { l: 76, r: 16, t: 14, b: 26 };
 const MB = 1024 * 1024;
 

@@ -1804,3 +1804,105 @@ tr[aria-selected="true"] .row-actions {
 .dl {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* sol ray + cercevesiz pencere */
+.app {
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: 1fr;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s3) 0;
+  border-right: 1px solid var(--rim);
+}
+
+.rail-mark {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  margin-bottom: var(--s3);
+}
+
+.rail-gap {
+  flex: 1;
+  align-self: stretch;
+}
+
+.rail-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--silt);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.rail-btn:hover {
+  color: var(--foam);
+}
+
+.rail-btn[aria-current="page"] {
+  background: var(--rim);
+  color: var(--foam);
+}
+
+.rail-btn:focus-visible {
+  outline: 2px solid var(--rim-focus);
+  outline-offset: 2px;
+}
+
+.pane {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  min-height: 0;
+}
+
+.topbar {
+  padding: var(--s2) var(--s2) var(--s2) var(--s6);
+  user-select: none;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.topbar-speed {
+  margin-left: auto;
+}
+
+.win-btn {
+  margin-left: var(--s1);
+}
+
+.stage {
+  padding: var(--s5) var(--s6) var(--s6);
+  max-width: none;
+}
+
+.rows,
+.settings-foot {
+  padding-left: var(--s6);
+  padding-right: var(--s6);
+}
+
+.settings .rows {
+  padding-top: var(--s2);
+}
+
+.dl[aria-selected="true"] {
+  box-shadow: none;
+  background: var(--bed-raised);
+}

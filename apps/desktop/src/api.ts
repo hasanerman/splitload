@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -103,6 +104,7 @@ export interface Bridge {
   checkUpdate(): Promise<UpdateInfo | null>;
   appVersion(): Promise<string>;
   quit(): Promise<void>;
+  hideWindow(): Promise<void>;
   openReleases(): Promise<void>;
   installUpdate(): Promise<void>;
   setLanguage(lang: string): Promise<void>;
@@ -142,6 +144,7 @@ const tauriBridge: Bridge = {
   openRepo: () => invoke("open_repo"),
   appVersion: () => getVersion(),
   quit: () => invoke("quit"),
+  hideWindow: () => getCurrentWindow().hide(),
   openReleases: () => invoke("open_releases"),
   openFolder: (path) => invoke("open_folder", { path }),
   setLanguage: (lang) => invoke("set_language", { lang }),

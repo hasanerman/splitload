@@ -122,3 +122,15 @@ export const DropIcon = (p: P) => (
     <path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" />
   </Svg>
 );
+
+export const ListIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 2.5v6.5M5 6.5L8 9.5l3-3M3 12.5h10" />
+  </Svg>
+);
+
+export const MinimizeIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 8h8" />
+  </Svg>
+);

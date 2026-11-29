@@ -4,7 +4,14 @@ import { AddDialog } from "./components/AddDialog";
 import { BrowserCard } from "./components/BrowserCard";
 import { DownloadTable } from "./components/DownloadTable";
 import { Hero } from "./components/Hero";
-import { Mark, PlusIcon, SlidersIcon } from "./components/icons";
+import {
+  GitHubIcon,
+  ListIcon,
+  Mark,
+  MinimizeIcon,
+  PlusIcon,
+  SlidersIcon,
+} from "./components/icons";
 import {
   SettingsPage,
   type Row,
@@ -285,108 +292,134 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <button
-          className="brand"
-          onClick={() => setView({ page: "main", focus: null })}
-        >
-          <Mark /> splitload
-        </button>
-        <span className="topbar-speed">
-          {totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}
+      <nav className="rail" data-tauri-drag-region>
+        <span className="rail-mark" data-tauri-drag-region>
+          <Mark size={20} />
         </span>
-        {update.phase === "ready" && view.page === "main" && (
-          <button
-            className="btn btn--quiet update-pill"
-            onClick={() => setView({ page: "settings", focus: "updates" })}
-          >
-            {t("updateTo")} {update.info?.version}
-          </button>
-        )}
-        <button className="btn btn--primary" onClick={() => openAdd()}>
-          <PlusIcon /> {t("addLink")}
-        </button>
         <button
-          className="icon-btn"
-          aria-pressed={view.page === "settings"}
-          onClick={() =>
-            setView((v) => ({
-              page: v.page === "settings" ? "main" : "settings",
-              focus: null,
-            }))
-          }
+          className="rail-btn"
+          aria-current={view.page === "main" ? "page" : undefined}
+          onClick={() => setView({ page: "main", focus: null })}
+          aria-label={t("pageDownloads")}
+          title={t("pageDownloads")}
+        >
+          <ListIcon size={18} />
+        </button>
+        <span className="rail-gap" data-tauri-drag-region />
+        <button
+          className="rail-btn"
+          aria-current={view.page === "settings" ? "page" : undefined}
+          onClick={() => setView({ page: "settings", focus: null })}
           aria-label={t("settings")}
           title={t("settings")}
         >
-          <SlidersIcon />
+          <SlidersIcon size={18} />
         </button>
-      </header>
+        <button
+          className="rail-btn"
+          onClick={() => bridge.openRepo()}
+          aria-label="GitHub"
+          title="GitHub"
+        >
+          <GitHubIcon size={17} />
+        </button>
+      </nav>
 
-      {view.page === "settings" ? (
-        <SettingsPage
-          settings={settings}
-          defaultDir={defaultDir}
-          version={version}
-          update={update}
-          focus={view.focus}
-          onBack={() => setView({ page: "main", focus: null })}
-          onChange={saveSettings}
-          onCheckUpdate={() => checkUpdate(false)}
-          onInstallUpdate={installUpdate}
-        />
-      ) : (
-        <main className="stage">
-          <Hero
-            item={hero}
-            samples={hero ? (history.current.get(hero.id) ?? []) : []}
-            throttledRecently={throttledRecently}
-            anyItems={all.length > 0}
-            onAdd={() => openAdd()}
-            {...act}
-          />
-
-          {onboarded ? (
-            <BrowserCard />
-          ) : (
-            <section className="connect connect--ask">
-              <div className="connect-text">
-                <h2 className="connect-title">{t("obTitle")}</h2>
-                <p className="connect-body">{t("obBody")}</p>
-              </div>
-              <div className="connect-actions">
-                <button
-                  className="btn btn--primary"
-                  onClick={() => {
-                    saveSettings({
-                      ...settings,
-                      launchAtStartup: true,
-                      closeToTray: true,
-                    });
-                    finishOnboarding();
-                  }}
-                >
-                  {t("obYes")}
-                </button>
-                <button className="btn btn--quiet" onClick={finishOnboarding}>
-                  {t("obNo")}
-                </button>
-              </div>
-            </section>
+      <div className="pane">
+        <header className="topbar" data-tauri-drag-region>
+          <h1 className="page-title" data-tauri-drag-region>
+            {view.page === "settings" ? t("settings") : t("pageDownloads")}
+          </h1>
+          <span className="topbar-speed" data-tauri-drag-region>
+            {totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}
+          </span>
+          {update.phase === "ready" && view.page === "main" && (
+            <button
+              className="btn btn--quiet update-pill"
+              onClick={() => setView({ page: "settings", focus: "updates" })}
+            >
+              {t("updateTo")} {update.info?.version}
+            </button>
           )}
+          <button className="btn btn--primary" onClick={() => openAdd()}>
+            <PlusIcon /> {t("addLink")}
+          </button>
+          <button
+            className="icon-btn win-btn"
+            onClick={() => bridge.hideWindow()}
+            aria-label={t("toTray")}
+            title={t("toTray")}
+          >
+            <MinimizeIcon />
+          </button>
+        </header>
 
-          {sorted.length > 0 && (
-            <DownloadTable
-              items={sorted}
-              selectedId={hero?.id ?? null}
-              showFinished={settings.showFinished}
-              onSelect={(id) =>
-                setSelectedId((cur) => (cur === id ? null : id))
-              }
+        {view.page === "settings" ? (
+          <SettingsPage
+            settings={settings}
+            defaultDir={defaultDir}
+            version={version}
+            update={update}
+            focus={view.focus}
+            onBack={() => setView({ page: "main", focus: null })}
+            onChange={saveSettings}
+            onCheckUpdate={() => checkUpdate(false)}
+            onInstallUpdate={installUpdate}
+          />
+        ) : (
+          <main className="stage">
+            <Hero
+              item={hero}
+              samples={hero ? (history.current.get(hero.id) ?? []) : []}
+              throttledRecently={throttledRecently}
+              anyItems={all.length > 0}
+              onAdd={() => openAdd()}
               {...act}
             />
-          )}
-        </main>
-      )}
+
+            {onboarded ? (
+              <BrowserCard />
+            ) : (
+              <section className="connect connect--ask">
+                <div className="connect-text">
+                  <h2 className="connect-title">{t("obTitle")}</h2>
+                  <p className="connect-body">{t("obBody")}</p>
+                </div>
+                <div className="connect-actions">
+                  <button
+                    className="btn btn--primary"
+                    onClick={() => {
+                      saveSettings({
+                        ...settings,
+                        launchAtStartup: true,
+                        closeToTray: true,
+                      });
+                      finishOnboarding();
+                    }}
+                  >
+                    {t("obYes")}
+                  </button>
+                  <button className="btn btn--quiet" onClick={finishOnboarding}>
+                    {t("obNo")}
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {sorted.length > 0 && (
+              <DownloadTable
+                items={sorted}
+                selectedId={hero?.id ?? null}
+                showFinished={settings.showFinished}
+                onSelect={(id) =>
+                  setSelectedId((cur) => (cur === id ? null : id))
+                }
+                {...act}
+              />
+            )}
+          </main>
+        )}
+      </div>
 
       <AddDialog
         open={dialog.open}
