@@ -19,6 +19,9 @@ crates/
       naming.rs   content-disposition, windows-safe file names
     tests/        integration tests against a local throttled http server
   cli/      `akis` command line, used to exercise the engine
+  bridge/   local pipe protocol between the app and the native host
+  host/     native messaging host, started by the browser, forwards to the app
+extension/  chrome / edge extension (manifest v3)
 apps/
   desktop/        tauri v2 app
     src/          react ui (hero flow view, segment lanes, queue list, add dialog)
@@ -46,6 +49,18 @@ npm run tauri dev
 ```
 
 `npm run dev` alone opens the ui in a browser with simulated downloads.
+
+## browser extension
+
+```
+browser extension -> akis-host (native messaging, stdio) -> named pipe -> akis app
+```
+
+1. build once: `cargo build -p akis-host -p akis-desktop` (host must sit next to the app binary)
+2. start the app once, it registers `app.akis.host` for chrome, edge, chromium and brave
+3. open `chrome://extensions`, turn on developer mode, load unpacked, pick `extension/`
+
+the extension id is fixed by the key in `extension/manifest.json`. there is no open local port; the pipe only takes local clients of the same user. if the app is closed the host starts it.
 
 ## test
 

@@ -44,15 +44,20 @@
 - [x] dark / light follows the system
 - [ ] clipboard watcher, drag & drop links, batch paste
 - [ ] categories by type, smart folders
-- [ ] tray, notifications, schedule (start at night, shutdown when done)
-- [ ] dark / light, keyboard first, accessible
+- [x] notifications on done / failed
+- [x] settings: folder, parallel downloads, connections, global live speed limit, theme
+- [ ] tray, schedule (start at night, shutdown when done)
+- [ ] keyboard first, accessible
+- [ ] ship akis-host inside the installer (tauri externalBin sidecar)
 - [ ] auto update via github releases
 
 ## next: browser extension
 
-- [ ] manifest v3 extension for chrome, edge, firefox
-- [ ] native messaging host (no local http port to attack)
-- [ ] capture downloads with cookies and headers
+- [x] manifest v3 extension for chrome and edge
+- [x] native messaging host (no local http port to attack), starts the app when closed
+- [x] capture downloads with cookies, referrer and user agent; right click "download with akis"
+- [ ] firefox build (background scripts, gecko id, allowed_extensions manifest)
+- [ ] post / form downloads (the browser re-requests them, we can not replay the body yet)
 - [ ] media sniffer for page videos
 
 ## idm gaps we fix
