@@ -1,0 +1,4 @@
+/target
+*.akis-part
+*.akis-part.json
+*.akis-part.json.tmp
