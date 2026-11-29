@@ -45,6 +45,12 @@
 - [ ] clipboard watcher, drag & drop links, batch paste
 - [ ] categories by type, smart folders
 - [x] notifications on done / failed
+- [x] speed chart with minute grid, average line and hover readout
+- [x] download table: size, progress, speed, elapsed time, time left from average speed, total time when done
+- [x] default folder `Downloads/Splitload`
+- [x] single instance (a second launch focuses the open window)
+- [ ] keep speed history across restarts
+- [ ] sort subfolders by file type (videos, archives, programs, documents)
 - [x] settings: folder, parallel downloads, connections, global live speed limit, theme
 - [ ] tray, schedule (start at night, shutdown when done)
 - [ ] keyboard first, accessible
@@ -56,6 +62,8 @@
 - [x] manifest v3 extension for chrome and edge
 - [x] native messaging host (no local http port to attack), starts the app when closed
 - [x] capture downloads with cookies, referrer and user agent; right click "download with splitload"
+- [x] in-app setup card: detects chrome / edge / brave, opens the extensions page and the extension folder, waits for the first ping
+- [ ] publish to chrome web store + edge add-ons, then register external extension keys (`Software\Google\Chrome\Extensions\<id>` with the store update url) so browsers offer the extension on their own. chrome blocks silent installs of extensions that are not from the store, so this is the only real "auto install" path
 - [ ] firefox build (background scripts, gecko id, allowed_extensions manifest)
 - [ ] post / form downloads (the browser re-requests them, we can not replay the body yet)
 - [ ] media sniffer for page videos
