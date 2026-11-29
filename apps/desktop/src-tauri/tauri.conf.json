@@ -14,10 +14,10 @@
       {
         "label": "main",
         "title": "Splitload",
-        "width": 1040,
-        "height": 720,
-        "minWidth": 720,
-        "minHeight": 480,
+        "width": 460,
+        "height": 760,
+        "minWidth": 380,
+        "minHeight": 560,
         "backgroundColor": "#121212",
         "dragDropEnabled": false
       }
