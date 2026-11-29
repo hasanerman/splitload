@@ -44,6 +44,8 @@ pub struct Record {
     pub total: Option<u64>,
     pub downloaded: u64,
     pub added_at: u64,
+    #[serde(default)]
+    pub headers: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]

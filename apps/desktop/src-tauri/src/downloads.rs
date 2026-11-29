@@ -2,15 +2,17 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use akis_engine::{Engine, EngineError, Handle, Job, Options};
+use akis_engine::{
+    Engine, EngineError, Handle, HeaderMap, HeaderName, HeaderValue, Job, Options, SpeedLimit,
+};
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
 
+use crate::settings::{Settings, SettingsStore};
 use crate::store::Store;
 use crate::view::{self, ItemView, Live, Record, Status};
 
-const MAX_ACTIVE: usize = 3;
 pub const ITEM_EVENT: &str = "akis://item";
 pub const REMOVED_EVENT: &str = "akis://removed";
 
@@ -22,6 +24,8 @@ pub struct AddRequest {
     pub name: Option<String>,
     pub connections: Option<usize>,
     pub sha256: Option<String>,
+    #[serde(default, skip_deserializing)]
+    pub headers: Vec<(String, String)>,
 }
 
 struct Entry {
@@ -49,12 +53,18 @@ pub struct Downloads {
     app: AppHandle,
     engine: Engine,
     store: Store,
+    settings_store: SettingsStore,
+    settings: Mutex<Settings>,
+    limit: SpeedLimit,
     inner: Mutex<Inner>,
 }
 
 impl Downloads {
     pub fn new(app: AppHandle, data_dir: PathBuf) -> Result<Arc<Self>, String> {
         let engine = Engine::new().map_err(|e| e.to_string())?;
+        let settings_store = SettingsStore::new(data_dir.clone());
+        let settings = settings_store.load();
+        let limit = SpeedLimit::new(settings.speed_limit);
         let store = Store::new(data_dir);
         let records = store.load();
         let next_id = records.iter().map(|r| r.id).max().unwrap_or(0) + 1;
@@ -70,6 +80,9 @@ impl Downloads {
             app,
             engine,
             store,
+            settings_store,
+            settings: Mutex::new(settings),
+            limit,
             inner: Mutex::new(Inner { entries, next_id }),
         }))
     }
@@ -97,7 +110,10 @@ impl Downloads {
         let single = urls.len() == 1;
         let sha = req.sha256.filter(|s| !s.trim().is_empty() && single);
         let name = req.name.filter(|s| !s.trim().is_empty() && single);
-        let connections = req.connections.unwrap_or(8).clamp(1, 32);
+        let connections = req
+            .connections
+            .unwrap_or_else(|| self.settings().connections)
+            .clamp(1, 32);
 
         let mut ids = Vec::new();
         let mut views = Vec::new();
@@ -119,6 +135,7 @@ impl Downloads {
                     total: None,
                     downloaded: 0,
                     added_at: now(),
+                    headers: req.headers.clone(),
                 };
                 let entry = Entry {
                     rec,
@@ -215,6 +232,72 @@ impl Downloads {
         self.pump();
     }
 
+    pub fn settings(&self) -> Settings {
+        self.settings.lock().unwrap().clone()
+    }
+
+    pub fn set_settings(self: &Arc<Self>, next: Settings) -> Result<Settings, String> {
+        let next = next.sanitized();
+        self.settings_store.save(&next).map_err(|e| e.to_string())?;
+        self.limit.set(next.speed_limit);
+        *self.settings.lock().unwrap() = next.clone();
+        self.pump();
+        Ok(next)
+    }
+
+    pub fn download_dir(&self) -> Result<String, String> {
+        if let Some(dir) = self.settings().download_dir {
+            return Ok(dir);
+        }
+        use tauri::Manager;
+        self.app
+            .path()
+            .download_dir()
+            .map(|p| p.to_string_lossy().into_owned())
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn add_from_browser(
+        self: &Arc<Self>,
+        urls: Vec<String>,
+        referrer: Option<String>,
+        cookies: Option<String>,
+        user_agent: Option<String>,
+    ) -> Result<usize, String> {
+        if !self.settings().accept_browser {
+            return Err("disabled".into());
+        }
+        if urls.len() > 200 {
+            return Err("too many links".into());
+        }
+        // cookie sadece tek hostlu isteklerde, baska siteye sizmasin
+        let one_host = urls
+            .iter()
+            .filter_map(|u| u.split('/').nth(2))
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            == 1;
+        let mut headers = Vec::new();
+        if let Some(r) = referrer.filter(|r| r.starts_with("http")) {
+            headers.push(("Referer".to_string(), r));
+        }
+        if let Some(ua) = user_agent {
+            headers.push(("User-Agent".to_string(), ua));
+        }
+        if let Some(c) = cookies.filter(|c| !c.is_empty() && one_host) {
+            headers.push(("Cookie".to_string(), c));
+        }
+        let req = AddRequest {
+            urls,
+            dir: self.download_dir()?,
+            name: None,
+            connections: None,
+            sha256: None,
+            headers,
+        };
+        self.add(req).map(|ids| ids.len())
+    }
+
     pub fn locate(&self, id: u64) -> Option<(Option<PathBuf>, PathBuf)> {
         let inner = self.inner.lock().unwrap();
         let e = inner.entries.iter().find(|e| e.rec.id == id)?;
@@ -228,9 +311,10 @@ impl Downloads {
         let mut jobs = Vec::new();
         {
             let mut inner = self.inner.lock().unwrap();
+            let max_active = self.settings().max_active;
             let mut running = inner.entries.iter().filter(|e| e.running()).count();
             for e in inner.entries.iter_mut() {
-                if running >= MAX_ACTIVE {
+                if running >= max_active {
                     break;
                 }
                 if e.rec.status != Status::Queued || e.running() {
@@ -244,6 +328,8 @@ impl Downloads {
                 let opts = Options {
                     connections: e.rec.connections,
                     sha256: e.rec.sha256.clone(),
+                    speed_limit: Some(self.limit.clone()),
+                    headers: header_map(&e.rec.headers),
                     ..Options::default()
                 };
                 let handle = self.engine.start(job, opts);
@@ -353,6 +439,19 @@ fn error_code(e: &EngineError) -> String {
         EngineError::Stalled => "stalled".into(),
         EngineError::Cancelled => "cancelled".into(),
     }
+}
+
+fn header_map(pairs: &[(String, String)]) -> HeaderMap {
+    let mut map = HeaderMap::new();
+    for (k, v) in pairs {
+        if let (Ok(k), Ok(v)) = (
+            HeaderName::from_bytes(k.as_bytes()),
+            HeaderValue::from_str(v),
+        ) {
+            map.insert(k, v);
+        }
+    }
+    map
 }
 
 fn now() -> u64 {
