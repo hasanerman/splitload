@@ -16,6 +16,10 @@ pub struct Settings {
     pub close_to_tray: bool,
     pub sort_by_type: bool,
     pub language: String,
+    pub launch_at_startup: bool,
+    pub schedule_on: bool,
+    pub schedule_from: String,
+    pub schedule_to: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +64,10 @@ impl Default for Settings {
             close_to_tray: true,
             sort_by_type: false,
             language: "system".into(),
+            launch_at_startup: false,
+            schedule_on: false,
+            schedule_from: "02:00".into(),
+            schedule_to: "08:00".into(),
         }
     }
 }
@@ -74,9 +82,45 @@ impl Settings {
         if !matches!(self.theme.as_str(), "system" | "dark" | "light") {
             self.theme = "system".into();
         }
+        if minutes(&self.schedule_from).is_none() {
+            self.schedule_from = "02:00".into();
+        }
+        if minutes(&self.schedule_to).is_none() {
+            self.schedule_to = "08:00".into();
+        }
         self.download_dir = self.download_dir.filter(|d| !d.trim().is_empty());
         self
     }
+}
+
+impl Settings {
+    pub fn may_start(&self, now: u32) -> bool {
+        if !self.schedule_on {
+            return true;
+        }
+        let (Some(from), Some(to)) = (minutes(&self.schedule_from), minutes(&self.schedule_to))
+        else {
+            return true;
+        };
+        // gece yarisini gecen aralik: 23:00-07:00 gibi
+        if from <= to {
+            (from..to).contains(&now)
+        } else {
+            now >= from || now < to
+        }
+    }
+}
+
+fn minutes(hhmm: &str) -> Option<u32> {
+    let (h, m) = hhmm.split_once(':')?;
+    let (h, m) = (h.parse::<u32>().ok()?, m.parse::<u32>().ok()?);
+    (h < 24 && m < 60).then_some(h * 60 + m)
+}
+
+pub fn now_minutes() -> u32 {
+    use chrono::Timelike;
+    let t = chrono::Local::now();
+    t.hour() * 60 + t.minute()
 }
 
 pub struct SettingsStore {
@@ -121,17 +165,35 @@ mod tests {
     }
 
     #[test]
+    fn schedule_window() {
+        let mut s = Settings {
+            schedule_on: true,
+            ..Settings::default()
+        };
+        assert!(s.may_start(3 * 60));
+        assert!(!s.may_start(12 * 60));
+        s.schedule_from = "23:00".into();
+        s.schedule_to = "07:00".into();
+        assert!(s.may_start(23 * 60 + 30) && s.may_start(60));
+        assert!(!s.may_start(8 * 60));
+        s.schedule_on = false;
+        assert!(s.may_start(12 * 60));
+    }
+
+    #[test]
     fn sanitize_clamps() {
         let s = Settings {
             max_active: 99,
             connections: 0,
             theme: "neon".into(),
             download_dir: Some("  ".into()),
+            schedule_from: "25:99".into(),
             ..Settings::default()
         }
         .sanitized();
         assert_eq!((s.max_active, s.connections), (8, 1));
         assert_eq!(s.theme, "system");
         assert_eq!(s.download_dir, None);
+        assert_eq!(s.schedule_from, "02:00");
     }
 }

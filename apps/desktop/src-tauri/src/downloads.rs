@@ -329,7 +329,11 @@ impl Downloads {
         let mut jobs = Vec::new();
         {
             let mut inner = self.inner.lock().unwrap();
-            let max_active = self.settings().max_active;
+            let settings = self.settings();
+            if !settings.may_start(crate::settings::now_minutes()) {
+                return;
+            }
+            let max_active = settings.max_active;
             let mut running = inner.entries.iter().filter(|e| e.running()).count();
             for e in inner.entries.iter_mut() {
                 if running >= max_active {
