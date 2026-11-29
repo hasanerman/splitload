@@ -8,6 +8,14 @@ use splitload_bridge::{HOST_NAME, Request, Response};
 use crate::downloads::Downloads;
 
 pub const EXTENSION_ID: &str = "midancigphgaoikfgcceibbijajfiahc";
+pub const FIREFOX_ID: &str = "splitload@splitload.app";
+// magazalar kendi id sini veriyo, yayinlaninca buraya yaz
+const CHROME_STORE_ID: Option<&str> = None;
+const EDGE_STORE_ID: Option<&str> = None;
+#[cfg_attr(not(windows), allow(dead_code))]
+const CHROME_UPDATE_URL: &str = "https://clients2.google.com/service/update2/crx";
+#[cfg_attr(not(windows), allow(dead_code))]
+const EDGE_UPDATE_URL: &str = "https://edge.microsoft.com/extensionwebstorebase/v1/crx";
 
 #[cfg(windows)]
 const HOST_EXE: &str = "splitload-host.exe";
@@ -97,19 +105,48 @@ fn register(data_dir: &Path) -> Result<(), String> {
     if !host.exists() {
         return Err(format!("host binary missing: {}", host.display()));
     }
-    let manifest = serde_json::json!({
+    let origins: Vec<String> = std::iter::once(EXTENSION_ID)
+        .chain(CHROME_STORE_ID)
+        .chain(EDGE_STORE_ID)
+        .map(|id| format!("chrome-extension://{id}/"))
+        .collect();
+    let chromium = serde_json::json!({
         "name": HOST_NAME,
         "description": "Splitload download manager",
         "path": host,
         "type": "stdio",
-        "allowed_origins": [format!("chrome-extension://{EXTENSION_ID}/")],
+        "allowed_origins": origins,
     });
-    let body = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    let firefox = serde_json::json!({
+        "name": HOST_NAME,
+        "description": "Splitload download manager",
+        "path": host,
+        "type": "stdio",
+        "allowed_extensions": [FIREFOX_ID],
+    });
     let dir = data_dir.join("native-host");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let file = dir.join(format!("{HOST_NAME}.json"));
-    std::fs::write(&file, &body).map_err(|e| e.to_string())?;
-    platform::install(&file, &body)
+    let chromium = write_manifest(&dir.join(format!("{HOST_NAME}.json")), &chromium)?;
+    let firefox = write_manifest(&dir.join(format!("{HOST_NAME}.firefox.json")), &firefox)?;
+    platform::install(&chromium, &firefox)?;
+    platform::offer_store_extensions();
+    Ok(())
+}
+
+struct Manifest {
+    #[cfg_attr(not(windows), allow(dead_code))]
+    path: std::path::PathBuf,
+    #[cfg_attr(windows, allow(dead_code))]
+    body: Vec<u8>,
+}
+
+fn write_manifest(path: &Path, value: &serde_json::Value) -> Result<Manifest, String> {
+    let body = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+    std::fs::write(path, &body).map_err(|e| e.to_string())?;
+    Ok(Manifest {
+        path: path.to_path_buf(),
+        body,
+    })
 }
 
 #[cfg(windows)]
@@ -118,23 +155,51 @@ mod platform {
     use winreg::RegKey;
     use winreg::enums::HKEY_CURRENT_USER;
 
-    const BROWSERS: &[&str] = &[
+    const CHROMIUM: &[&str] = &[
         r"Software\Google\Chrome\NativeMessagingHosts",
         r"Software\Microsoft\Edge\NativeMessagingHosts",
         r"Software\Chromium\NativeMessagingHosts",
         r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts",
     ];
+    const FIREFOX: &str = r"Software\Mozilla\NativeMessagingHosts";
 
-    pub fn install(manifest: &Path, _body: &[u8]) -> Result<(), String> {
+    fn point(base: &str, manifest: &Path) -> Result<(), String> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let value = manifest.to_string_lossy().into_owned();
-        for base in BROWSERS {
-            let (key, _) = hkcu
-                .create_subkey(format!(r"{base}\{HOST_NAME}"))
-                .map_err(|e| e.to_string())?;
-            key.set_value("", &value).map_err(|e| e.to_string())?;
+        let (key, _) = hkcu
+            .create_subkey(format!(r"{base}\{HOST_NAME}"))
+            .map_err(|e| e.to_string())?;
+        key.set_value("", &manifest.to_string_lossy().into_owned())
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn install(chromium: &Manifest, firefox: &Manifest) -> Result<(), String> {
+        for base in CHROMIUM {
+            point(base, &chromium.path)?;
         }
-        Ok(())
+        point(FIREFOX, &firefox.path)
+    }
+
+    // magazadan yayinlaninca tarayici eklentiyi kendisi onersin diye, id yoksa hic dokunma
+    pub fn offer_store_extensions() {
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let offers = [
+            (
+                r"Software\Google\Chrome\Extensions",
+                CHROME_STORE_ID,
+                CHROME_UPDATE_URL,
+            ),
+            (
+                r"Software\Microsoft\Edge\Extensions",
+                EDGE_STORE_ID,
+                EDGE_UPDATE_URL,
+            ),
+        ];
+        for (base, id, url) in offers {
+            let Some(id) = id else { continue };
+            if let Ok((key, _)) = hkcu.create_subkey(format!(r"{base}\{id}")) {
+                let _ = key.set_value("update_url", &url);
+            }
+        }
     }
 }
 
@@ -143,38 +208,54 @@ mod platform {
     use super::*;
     use std::path::PathBuf;
 
-    fn targets() -> Vec<PathBuf> {
+    fn targets(roots: &[&str], leaf: &str) -> Vec<PathBuf> {
         let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
             return Vec::new();
         };
-        #[cfg(target_os = "macos")]
-        let roots = [
-            "Library/Application Support/Google/Chrome",
-            "Library/Application Support/Microsoft Edge",
-            "Library/Application Support/Chromium",
-            "Library/Application Support/BraveSoftware/Brave-Browser",
-        ];
-        #[cfg(not(target_os = "macos"))]
-        let roots = [
-            ".config/google-chrome",
-            ".config/microsoft-edge",
-            ".config/chromium",
-            ".config/BraveSoftware/Brave-Browser",
-        ];
         roots
             .iter()
             .map(|r| home.join(r))
             .filter(|p| p.exists())
-            .map(|p| p.join("NativeMessagingHosts"))
+            .map(|p| p.join(leaf))
             .collect()
     }
 
-    pub fn install(_manifest: &Path, body: &[u8]) -> Result<(), String> {
-        for dir in targets() {
+    #[cfg(target_os = "macos")]
+    const CHROMIUM: &[&str] = &[
+        "Library/Application Support/Google/Chrome",
+        "Library/Application Support/Microsoft Edge",
+        "Library/Application Support/Chromium",
+        "Library/Application Support/BraveSoftware/Brave-Browser",
+    ];
+    #[cfg(not(target_os = "macos"))]
+    const CHROMIUM: &[&str] = &[
+        ".config/google-chrome",
+        ".config/microsoft-edge",
+        ".config/chromium",
+        ".config/BraveSoftware/Brave-Browser",
+    ];
+    #[cfg(target_os = "macos")]
+    const FIREFOX: &[&str] = &["Library/Application Support/Mozilla"];
+    #[cfg(not(target_os = "macos"))]
+    const FIREFOX: &[&str] = &[".mozilla"];
+
+    fn place(dirs: Vec<PathBuf>, body: &[u8]) -> Result<(), String> {
+        for dir in dirs {
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             std::fs::write(dir.join(format!("{HOST_NAME}.json")), body)
                 .map_err(|e| e.to_string())?;
         }
         Ok(())
     }
+
+    pub fn install(chromium: &Manifest, firefox: &Manifest) -> Result<(), String> {
+        place(targets(CHROMIUM, "NativeMessagingHosts"), &chromium.body)?;
+        #[cfg(target_os = "macos")]
+        let leaf = "NativeMessagingHosts";
+        #[cfg(not(target_os = "macos"))]
+        let leaf = "native-messaging-hosts";
+        place(targets(FIREFOX, leaf), &firefox.body)
+    }
+
+    pub fn offer_store_extensions() {}
 }
