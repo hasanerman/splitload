@@ -791,12 +791,14 @@ tr[aria-selected="true"] .row-actions {
 .veil {
   position: fixed;
   inset: 0;
+  z-index: 10;
   background: var(--veil);
   animation: fade var(--dur-base) var(--ease-out);
 }
 
 .sheet {
   position: fixed;
+  z-index: 11;
   top: 50%;
   left: 50%;
   width: min(560px, calc(100vw - 48px));
@@ -956,16 +958,17 @@ tr[aria-selected="true"] .row-actions {
 
 .drawer {
   position: fixed;
+  z-index: 11;
   top: 0;
-  right: 0;
+  left: 0;
   bottom: 0;
-  width: min(420px, 100vw);
+  width: min(640px, 100vw);
   overflow-y: auto;
   display: grid;
   align-content: start;
   gap: var(--s6);
   padding: var(--s5) var(--s6) var(--s8);
-  border-left: 1px solid var(--rim);
+  border-right: 1px solid var(--rim);
   background: var(--bed-high);
   box-shadow: var(--lift);
   animation: slide var(--dur-base) var(--ease-out);
@@ -975,7 +978,7 @@ tr[aria-selected="true"] .row-actions {
 @keyframes slide {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(-24px);
   }
 }
 
@@ -1022,11 +1025,112 @@ tr[aria-selected="true"] .row-actions {
   cursor: pointer;
 }
 
-.check input {
-  width: 16px;
-  height: 16px;
+.check {
+  justify-content: space-between;
+  gap: var(--s5);
+}
+
+.check input[role="switch"] {
+  order: 2;
+  flex: none;
+  position: relative;
+  appearance: none;
+  width: 34px;
+  height: 20px;
   margin: 0;
-  accent-color: var(--foam);
+  border-radius: 10px;
+  background: var(--channel-deep);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.check input[role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--foam-soft);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.check input[role="switch"]:checked {
+  background: var(--done);
+  box-shadow: none;
+}
+
+.check input[role="switch"]:checked::before {
+  transform: translateX(14px);
+  background: #fff;
+}
+
+.check input[role="switch"]:focus-visible {
+  outline: 2px solid var(--rim-focus);
+  outline-offset: 2px;
+}
+
+.set-layout {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: var(--s6);
+  align-items: start;
+}
+
+.set-tabs {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.set-tab {
+  padding: 8px var(--s3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--silt);
+  font: 500 13px var(--font-sans, inherit);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.set-tab:hover {
+  color: var(--foam);
+}
+
+.set-tab[aria-selected="true"] {
+  background: var(--bed-raised);
+  color: var(--foam);
+  box-shadow: inset 2px 0 0 var(--done);
+}
+
+.set-tab:focus-visible {
+  outline: 2px solid var(--rim-focus);
+  outline-offset: -2px;
+}
+
+.set-pane {
+  display: grid;
+  gap: var(--s6);
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .set-layout {
+    grid-template-columns: 1fr;
+  }
+  .set-tabs {
+    grid-auto-flow: column;
+    overflow-x: auto;
+  }
 }
 
 .segmented {
@@ -1153,7 +1257,7 @@ tr[aria-selected="true"] .row-actions {
   align-items: flex-start;
 }
 
-.check--hint input {
+.check--hint input[role="switch"] {
   margin-top: 2px;
 }
 
