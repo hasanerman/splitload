@@ -17,6 +17,7 @@ tauri = { version = "2.11.1", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2"
 splitload-bridge = { path = "../../../crates/bridge" }
 tokio.workspace = true
 tokio-util.workspace = true
