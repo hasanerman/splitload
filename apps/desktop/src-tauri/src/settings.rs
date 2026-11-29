@@ -1,0 +1,100 @@
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub download_dir: Option<String>,
+    pub max_active: usize,
+    pub connections: usize,
+    pub speed_limit: u64,
+    pub notify_done: bool,
+    pub notify_failed: bool,
+    pub theme: String,
+    pub accept_browser: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            download_dir: None,
+            max_active: 3,
+            connections: 8,
+            speed_limit: 0,
+            notify_done: true,
+            notify_failed: true,
+            theme: "system".into(),
+            accept_browser: true,
+        }
+    }
+}
+
+impl Settings {
+    pub fn sanitized(mut self) -> Self {
+        self.max_active = self.max_active.clamp(1, 8);
+        self.connections = self.connections.clamp(1, 32);
+        if !matches!(self.theme.as_str(), "system" | "dark" | "light") {
+            self.theme = "system".into();
+        }
+        self.download_dir = self.download_dir.filter(|d| !d.trim().is_empty());
+        self
+    }
+}
+
+pub struct SettingsStore {
+    path: PathBuf,
+}
+
+impl SettingsStore {
+    pub fn new(dir: PathBuf) -> Self {
+        Self {
+            path: dir.join("settings.json"),
+        }
+    }
+
+    pub fn load(&self) -> Settings {
+        std::fs::read(&self.path)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Settings>(&b).ok())
+            .unwrap_or_default()
+            .sanitized()
+    }
+
+    pub fn save(&self, s: &Settings) -> std::io::Result<()> {
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let tmp = self.path.with_extension("json.tmp");
+        std::fs::write(&tmp, serde_json::to_vec_pretty(s)?)?;
+        std::fs::rename(tmp, &self.path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_file_keeps_defaults() {
+        let s: Settings = serde_json::from_str(r#"{"maxActive":5}"#).unwrap();
+        assert_eq!(s.max_active, 5);
+        assert_eq!(s.connections, 8);
+        assert!(s.notify_done);
+    }
+
+    #[test]
+    fn sanitize_clamps() {
+        let s = Settings {
+            max_active: 99,
+            connections: 0,
+            theme: "neon".into(),
+            download_dir: Some("  ".into()),
+            ..Settings::default()
+        }
+        .sanitized();
+        assert_eq!((s.max_active, s.connections), (8, 1));
+        assert_eq!(s.theme, "system");
+        assert_eq!(s.download_dir, None);
+    }
+}
