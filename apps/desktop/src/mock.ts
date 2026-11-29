@@ -204,9 +204,13 @@ let settings: Settings = {
   acceptBrowser: true,
   closeToTray: true,
   sortByType: false,
+  language: "system",
 };
 
 export const mockBridge: Bridge = {
+  async openRepo() {
+    window.open("https://github.com/hasanerman/internet-download", "_blank");
+  },
   async setLanguage() {},
   async browsers() {
     return [

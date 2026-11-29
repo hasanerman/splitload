@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { mockBridge } from "./mock";
+import type { LangChoice } from "./i18n";
 
 export type Status = "queued" | "probing" | "downloading" | "verifying" | "paused" | "done" | "failed";
 
@@ -70,6 +71,7 @@ export interface Settings {
   acceptBrowser: boolean;
   closeToTray: boolean;
   sortByType: boolean;
+  language: LangChoice;
 }
 
 export interface LinkStatus {
@@ -81,6 +83,7 @@ export interface LinkStatus {
 }
 
 export interface Bridge {
+  openRepo(): Promise<void>;
   setLanguage(lang: string): Promise<void>;
   browsers(): Promise<BrowserInfo[]>;
   openExtensionSetup(id: string): Promise<string>;
@@ -104,6 +107,7 @@ export interface Bridge {
 export const isActive = (s: Status) => s === "probing" || s === "downloading" || s === "verifying";
 
 const tauriBridge: Bridge = {
+  openRepo: () => invoke("open_repo"),
   setLanguage: (lang) => invoke("set_language", { lang }),
   browsers: () => invoke("browsers"),
   openExtensionSetup: (id) => invoke("open_extension_setup", { id }),

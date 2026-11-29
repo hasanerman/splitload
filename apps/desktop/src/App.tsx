@@ -4,11 +4,11 @@ import { AddDialog } from "./components/AddDialog";
 import { BrowserCard } from "./components/BrowserCard";
 import { DownloadTable } from "./components/DownloadTable";
 import { Hero } from "./components/Hero";
-import { GearIcon, Mark, PlusIcon } from "./components/icons";
+import { GitHubIcon, Mark, PlusIcon } from "./components/icons";
 import { SettingsSheet } from "./components/SettingsSheet";
 import type { Sample } from "./components/SpeedChart";
 import { nameOf, speed } from "./format";
-import { errorText, lang, t } from "./i18n";
+import { errorText, setLang, t } from "./i18n";
 
 const DEFAULT_SETTINGS: Settings = {
   downloadDir: null,
@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS: Settings = {
   acceptBrowser: true,
   closeToTray: true,
   sortByType: false,
+  language: "system",
 };
 
 const URL_RE = /https?:\/\/[^\s"<>]+/g;
@@ -107,11 +108,17 @@ export default function App() {
     return () => media.removeEventListener("change", apply);
   }, [settings.theme]);
 
+  const [, setUiLang] = useState("");
+  useEffect(() => {
+    const resolved = setLang(settings.language);
+    setUiLang(resolved);
+    bridge.setLanguage(resolved).catch(() => {});
+  }, [settings.language]);
+
   useEffect(() => {
     let alive = true;
     const offs: (() => void)[] = [];
     bridge.getSettings().then((s) => alive && setSettings(s));
-    bridge.setLanguage(lang).catch(() => {});
     bridge.list().then((list) => {
       if (!alive) return;
       list.forEach((i) => lastStatus.current.set(i.id, i.status));
@@ -195,13 +202,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand">
+        <button className="brand" onClick={() => setSettingsOpen(true)} aria-label={t("settings")} title={t("settings")}>
           <Mark /> splitload
-        </span>
-        <span className="topbar-speed">{totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}</span>
-        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t("settings")} title={t("settings")}>
-          <GearIcon />
         </button>
+        <span className="topbar-speed">{totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}</span>
         <button className="btn btn--primary" onClick={() => openAdd()}>
           <PlusIcon /> {t("addLink")}
         </button>
@@ -235,6 +239,10 @@ export default function App() {
         defaultDir={defaultDir}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
       />
+
+      <button className="repo-link" onClick={() => bridge.openRepo()} aria-label="GitHub" title="GitHub">
+        <GitHubIcon />
+      </button>
 
       <SettingsSheet
         open={settingsOpen}

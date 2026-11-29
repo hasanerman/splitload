@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState } from "react";
 import { bridge, type LinkStatus, type Settings, type Theme } from "../api";
-import { t } from "../i18n";
+import { LANGS, t, type LangChoice } from "../i18n";
 import { RemoveIcon } from "./icons";
 
 const MB = 1024 * 1024;
@@ -150,6 +150,24 @@ export function SettingsSheet({ open, settings, defaultDir, onOpenChange, onChan
               <input type="checkbox" checked={settings.notifyFailed} onChange={(e) => patch({ notifyFailed: e.target.checked })} />
               {t("setNotifyFailed")}
             </label>
+          </section>
+
+          <section className="set-group">
+            <h3 className="eyebrow">{t("setLanguage")}</h3>
+            <div className="segmented" role="radiogroup" aria-label={t("setLanguage")}>
+              {([["system", t("langSystem")], ...LANGS] as [LangChoice, string][]).map(([value, label]) => (
+                <label key={value} className="segment">
+                  <input
+                    type="radio"
+                    name="language"
+                    value={value}
+                    checked={settings.language === value}
+                    onChange={() => patch({ language: value })}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
           </section>
 
           <section className="set-group">
