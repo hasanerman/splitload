@@ -6,6 +6,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::browser::{Link, LinkStatus};
 use crate::downloads::{AddRequest, Downloads};
 use crate::settings::Settings;
+use crate::setup::{self, BrowserInfo};
 use crate::view::ItemView;
 
 type Dl<'a> = State<'a, Arc<Downloads>>;
@@ -70,6 +71,16 @@ pub async fn get_settings(dl: Dl<'_>) -> Result<Settings, String> {
 #[tauri::command]
 pub async fn set_settings(dl: Dl<'_>, settings: Settings) -> Result<Settings, String> {
     dl.set_settings(settings)
+}
+
+#[tauri::command]
+pub async fn browsers() -> Result<Vec<BrowserInfo>, String> {
+    Ok(setup::browsers())
+}
+
+#[tauri::command]
+pub async fn open_extension_setup(app: AppHandle, id: String) -> Result<String, String> {
+    setup::open_setup(&app, &id)
 }
 
 #[tauri::command]

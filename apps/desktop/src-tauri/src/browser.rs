@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -17,6 +17,7 @@ const HOST_EXE: &str = "splitload-host";
 #[derive(Default)]
 pub struct Link {
     listening: AtomicBool,
+    last_seen: AtomicU64,
     problem: Mutex<Option<String>>,
 }
 
@@ -27,6 +28,7 @@ pub struct LinkStatus {
     pub registered: bool,
     pub problem: Option<String>,
     pub extension_id: &'static str,
+    pub extension_seen: Option<u64>,
 }
 
 impl Link {
@@ -37,7 +39,19 @@ impl Link {
             registered: problem.is_none(),
             problem,
             extension_id: EXTENSION_ID,
+            extension_seen: match self.last_seen.load(Ordering::SeqCst) {
+                0 => None,
+                t => Some(t),
+            },
         }
+    }
+
+    fn seen(&self) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        self.last_seen.store(now, Ordering::SeqCst);
     }
 
     fn fail(&self, msg: String) {
@@ -51,8 +65,10 @@ pub fn start(dl: Arc<Downloads>, link: Arc<Link>, data_dir: &Path) {
     }
     tauri::async_runtime::spawn(async move {
         link.listening.store(true, Ordering::SeqCst);
+        let seen = link.clone();
         let handler = move |req: Request| {
             let dl = dl.clone();
+            seen.seen();
             async move {
                 match req {
                     Request::Ping => Response::ok(0),
