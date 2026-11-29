@@ -11,8 +11,10 @@ struct Known {
     page: &'static str,
     #[cfg_attr(not(windows), allow(dead_code))]
     paths: &'static [&'static str],
-    #[cfg_attr(windows, allow(dead_code))]
+    #[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
     bins: &'static [&'static str],
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    app: &'static str,
 }
 
 const KNOWN: &[Known] = &[
@@ -26,6 +28,7 @@ const KNOWN: &[Known] = &[
             r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe",
         ],
         bins: &["google-chrome", "google-chrome-stable"],
+        app: "Google Chrome.app/Contents/MacOS/Google Chrome",
     },
     Known {
         id: "edge",
@@ -36,6 +39,7 @@ const KNOWN: &[Known] = &[
             r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe",
         ],
         bins: &["microsoft-edge", "microsoft-edge-stable"],
+        app: "Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
     },
     Known {
         id: "brave",
@@ -46,6 +50,7 @@ const KNOWN: &[Known] = &[
             r"%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe",
         ],
         bins: &["brave-browser", "brave"],
+        app: "Brave Browser.app/Contents/MacOS/Brave Browser",
     },
 ];
 
@@ -80,7 +85,19 @@ fn locate(k: &Known) -> Option<PathBuf> {
             .filter_map(|p| expand(p))
             .find(|p| p.exists())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        [
+            Some(PathBuf::from("/Applications")),
+            home.map(|h| h.join("Applications")),
+        ]
+        .into_iter()
+        .flatten()
+        .map(|d| d.join(k.app))
+        .find(|p| p.exists())
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
     {
         let path = std::env::var_os("PATH")?;
         k.bins.iter().find_map(|b| {

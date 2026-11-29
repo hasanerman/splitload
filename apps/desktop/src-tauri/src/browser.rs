@@ -101,10 +101,13 @@ pub fn start(dl: Arc<Downloads>, link: Arc<Link>, data_dir: &Path) {
 
 fn register(data_dir: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let host = exe.parent().ok_or("no exe dir")?.join(HOST_EXE);
-    if !host.exists() {
-        return Err(format!("host binary missing: {}", host.display()));
+    let bundled = exe.parent().ok_or("no exe dir")?.join(HOST_EXE);
+    if !bundled.exists() {
+        return Err(format!("host binary missing: {}", bundled.display()));
     }
+    let dir = data_dir.join("native-host");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let host = stable_host(&bundled, &dir)?;
     let origins: Vec<String> = std::iter::once(EXTENSION_ID)
         .chain(CHROME_STORE_ID)
         .chain(EDGE_STORE_ID)
@@ -124,13 +127,29 @@ fn register(data_dir: &Path) -> Result<(), String> {
         "type": "stdio",
         "allowed_extensions": [FIREFOX_ID],
     });
-    let dir = data_dir.join("native-host");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let chromium = write_manifest(&dir.join(format!("{HOST_NAME}.json")), &chromium)?;
     let firefox = write_manifest(&dir.join(format!("{HOST_NAME}.firefox.json")), &firefox)?;
     platform::install(&chromium, &firefox)?;
     platform::offer_store_extensions();
     Ok(())
+}
+
+#[cfg(windows)]
+fn stable_host(bundled: &Path, _dir: &Path) -> Result<std::path::PathBuf, String> {
+    Ok(bundled.to_path_buf())
+}
+
+// appimage her acilista baska yere mount ediliyo, tarayici sabit bi yol istiyo
+#[cfg(not(windows))]
+fn stable_host(bundled: &Path, dir: &Path) -> Result<std::path::PathBuf, String> {
+    use std::os::unix::fs::PermissionsExt;
+    let target = dir.join(HOST_EXE);
+    let tmp = dir.join(format!("{HOST_EXE}.tmp"));
+    std::fs::copy(bundled, &tmp).map_err(|e| e.to_string())?;
+    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))
+        .map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &target).map_err(|e| e.to_string())?;
+    Ok(target)
 }
 
 struct Manifest {
