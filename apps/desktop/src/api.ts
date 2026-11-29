@@ -28,7 +28,25 @@ export interface Item {
   total: number | null;
   downloaded: number;
   addedAt: number;
+  activeMs: number;
+  runStartedMs: number | null;
+  finishedAt: number | null;
   live: Live;
+}
+
+export interface BrowserInfo {
+  id: string;
+  name: string;
+  installed: boolean;
+}
+
+export function elapsedMs(item: Item, now = Date.now()): number {
+  return item.activeMs + (item.runStartedMs ? Math.max(0, now - item.runStartedMs) : 0);
+}
+
+export function averageSpeed(item: Item, now = Date.now()): number {
+  const ms = elapsedMs(item, now);
+  return ms > 1500 ? (item.downloaded * 1000) / ms : 0;
 }
 
 export interface AddRequest {
@@ -57,9 +75,12 @@ export interface LinkStatus {
   registered: boolean;
   problem: string | null;
   extensionId: string;
+  extensionSeen: number | null;
 }
 
 export interface Bridge {
+  browsers(): Promise<BrowserInfo[]>;
+  openExtensionSetup(id: string): Promise<string>;
   getSettings(): Promise<Settings>;
   setSettings(s: Settings): Promise<Settings>;
   browserStatus(): Promise<LinkStatus>;
@@ -80,6 +101,8 @@ export interface Bridge {
 export const isActive = (s: Status) => s === "probing" || s === "downloading" || s === "verifying";
 
 const tauriBridge: Bridge = {
+  browsers: () => invoke("browsers"),
+  openExtensionSetup: (id) => invoke("open_extension_setup", { id }),
   getSettings: () => invoke("get_settings"),
   setSettings: (settings) => invoke("set_settings", { settings }),
   browserStatus: () => invoke("browser_status"),

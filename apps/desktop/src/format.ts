@@ -34,6 +34,14 @@ export function speed(bps: number): string {
 export function eta(seconds: number | null): string {
   // hiz yeni olculurken tahmin sacmalıyo, 1 haftadan uzunsa hic gosterme
   if (seconds == null || !isFinite(seconds) || seconds <= 0 || seconds > 7 * 24 * 3600) return "";
+  return span(seconds);
+}
+
+export function duration(ms: number): string {
+  return span(Math.max(0, ms) / 1000);
+}
+
+function span(seconds: number): string {
   const s = Math.round(seconds);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
