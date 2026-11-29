@@ -34,7 +34,7 @@ export function Hero({ item, throttledRecently, anyItems, onAdd, onPause, onReve
 
   const live = item.live;
   const sp = speedParts(live.speed);
-  const left = item.total ? (item.total - item.downloaded) / Math.max(live.speed, 1) : null;
+  const left = item.total && live.speed > 1024 ? (item.total - item.downloaded) / live.speed : null;
   const note = throttledRecently
     ? { tone: "eddy", text: t("throttled") }
     : !live.resumable && item.status === "downloading"
