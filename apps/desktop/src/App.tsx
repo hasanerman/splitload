@@ -8,7 +8,7 @@ import { GearIcon, Mark, PlusIcon } from "./components/icons";
 import { SettingsSheet } from "./components/SettingsSheet";
 import type { Sample } from "./components/SpeedChart";
 import { nameOf, speed } from "./format";
-import { errorText, t } from "./i18n";
+import { errorText, lang, t } from "./i18n";
 
 const DEFAULT_SETTINGS: Settings = {
   downloadDir: null,
@@ -19,6 +19,8 @@ const DEFAULT_SETTINGS: Settings = {
   notifyFailed: true,
   theme: "system",
   acceptBrowser: true,
+  closeToTray: true,
+  sortByType: false,
 };
 
 const URL_RE = /https?:\/\/[^\s"<>]+/g;
@@ -109,6 +111,7 @@ export default function App() {
     let alive = true;
     const offs: (() => void)[] = [];
     bridge.getSettings().then((s) => alive && setSettings(s));
+    bridge.setLanguage(lang).catch(() => {});
     bridge.list().then((list) => {
       if (!alive) return;
       list.forEach((i) => lastStatus.current.set(i.id, i.status));

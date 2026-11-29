@@ -202,9 +202,12 @@ let settings: Settings = {
   notifyFailed: true,
   theme: "system",
   acceptBrowser: true,
+  closeToTray: true,
+  sortByType: false,
 };
 
 export const mockBridge: Bridge = {
+  async setLanguage() {},
   async browsers() {
     return [
       { id: "chrome", name: "Google Chrome", installed: true },

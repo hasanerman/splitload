@@ -1153,3 +1153,11 @@ tr[aria-selected="true"] .row-actions {
     transition-duration: 1ms !important;
   }
 }
+
+.check--hint {
+  align-items: flex-start;
+}
+
+.check--hint input {
+  margin-top: 2px;
+}

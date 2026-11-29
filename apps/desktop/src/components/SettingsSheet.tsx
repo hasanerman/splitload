@@ -124,6 +124,20 @@ export function SettingsSheet({ open, settings, defaultDir, onOpenChange, onChan
                 onCommit={(n) => patch({ speedLimit: Math.round(n * MB) })}
               />
             </label>
+            <label className="check check--hint">
+              <input type="checkbox" checked={settings.sortByType} onChange={(e) => patch({ sortByType: e.target.checked })} />
+              <span className="set-text">
+                <span>{t("setSortByType")}</span>
+                <span className="field-hint">{t("setSortByTypeHint")}</span>
+              </span>
+            </label>
+            <label className="check check--hint">
+              <input type="checkbox" checked={settings.closeToTray} onChange={(e) => patch({ closeToTray: e.target.checked })} />
+              <span className="set-text">
+                <span>{t("setCloseToTray")}</span>
+                <span className="field-hint">{t("setCloseToTrayHint")}</span>
+              </span>
+            </label>
           </section>
 
           <section className="set-group">

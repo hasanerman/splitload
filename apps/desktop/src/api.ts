@@ -68,6 +68,8 @@ export interface Settings {
   notifyFailed: boolean;
   theme: Theme;
   acceptBrowser: boolean;
+  closeToTray: boolean;
+  sortByType: boolean;
 }
 
 export interface LinkStatus {
@@ -79,6 +81,7 @@ export interface LinkStatus {
 }
 
 export interface Bridge {
+  setLanguage(lang: string): Promise<void>;
   browsers(): Promise<BrowserInfo[]>;
   openExtensionSetup(id: string): Promise<string>;
   getSettings(): Promise<Settings>;
@@ -101,6 +104,7 @@ export interface Bridge {
 export const isActive = (s: Status) => s === "probing" || s === "downloading" || s === "verifying";
 
 const tauriBridge: Bridge = {
+  setLanguage: (lang) => invoke("set_language", { lang }),
   browsers: () => invoke("browsers"),
   openExtensionSetup: (id) => invoke("open_extension_setup", { id }),
   getSettings: () => invoke("get_settings"),

@@ -103,6 +103,10 @@ const tr = {
   bcLater: "Sonra",
   bcNone: "Desteklenen bir tarayıcı bulunamadı.",
   extensionSeen: "Eklenti bağlı, son görülme",
+  setSortByType: "Biten dosyaları türüne göre klasörle",
+  setSortByTypeHint: "Video, Müzik, Arşivler, Programlar, Belgeler, Resimler",
+  setCloseToTray: "Pencereyi kapatınca tepside çalışmaya devam et",
+  setCloseToTrayHint: "İndirmeler arka planda sürer. Çıkmak için tepsi simgesine sağ tıkla.",
   close: "Kapat",
 };
 
@@ -213,6 +217,10 @@ const en: Record<Key, string> = {
   bcLater: "Later",
   bcNone: "No supported browser found.",
   extensionSeen: "Extension connected, last seen",
+  setSortByType: "Sort finished files into folders by type",
+  setSortByTypeHint: "Video, Music, Archives, Programs, Documents, Pictures",
+  setCloseToTray: "Keep running in the tray when the window is closed",
+  setCloseToTrayHint: "Downloads keep going. Right click the tray icon to quit.",
   close: "Close",
 };
 
