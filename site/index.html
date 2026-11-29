@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Splitload — split it, load it faster</title>
+  <meta name="description" content="Free, open-source download manager for Windows, macOS and Linux. Several connections per file, adaptive to every server, crash-safe resume." />
+  <meta property="og:title" content="Splitload — split it, load it faster" />
+  <meta property="og:description" content="Free, open-source download manager. Several connections per file, crash-safe resume, one click from the browser." />
+  <meta property="og:image" content="https://hasanerman.github.io/splitload/media/main.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="media/favicon.png" />
+  <style>
+    @font-face { font-family: "Geist"; font-weight: 400; src: url("fonts/geist-sans-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+    @font-face { font-family: "Geist"; font-weight: 500; src: url("fonts/geist-sans-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+    @font-face { font-family: "Geist"; font-weight: 600; src: url("fonts/geist-sans-latin-600-normal.woff2") format("woff2"); font-display: swap; }
+    @font-face { font-family: "Geist Mono"; font-weight: 500; src: url("fonts/geist-mono-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+
+    :root {
+      --bg: #16181d; --edge: #0d0e11; --rail: #121418; --line: #22252c; --line-2: #2d313a;
+      --text: #f0f1f4; --soft: #c5c8d0; --muted: #8d92a0; --faint: #5f6471;
+      --green: #22c55e; --yellow: #e8b928; --red: #e5483b; --ice: #7fa9d6;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: radial-gradient(ellipse at 50% 0%, #1c1f26 0%, var(--bg) 45%, var(--edge) 100%) fixed;
+      color: var(--text);
+      font: 15px/1.6 "Geist", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { width: min(1080px, 100% - 48px); margin: 0 auto; }
+    .mono { font-family: "Geist Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+    nav { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(12px); background: rgba(22, 24, 29, 0.72); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; gap: 28px; height: 58px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -0.2px; }
+    .brand img { width: 22px; height: 22px; }
+    nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 13.5px; color: var(--muted); }
+    nav .links a { text-decoration: none; transition: color 0.15s var(--ease); }
+    nav .links a:hover { color: var(--text); }
+
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 9px; font-size: 14px; font-weight: 500; text-decoration: none; transition: opacity 0.15s var(--ease), background 0.15s var(--ease); }
+    .btn.primary { background: var(--text); color: var(--bg); }
+    .btn.primary:hover { opacity: 0.88; }
+    .btn.quiet { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .btn.quiet:hover { background: var(--line); color: var(--text); }
+    .btn svg { width: 16px; height: 16px; }
+
+    header.hero { padding: 88px 0 40px; text-align: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px; font-size: 12.5px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+    h1 { margin: 22px auto 18px; max-width: 820px; font-size: clamp(40px, 7vw, 76px); font-weight: 600; line-height: 1.02; letter-spacing: -0.045em; }
+    h1 span { background: linear-gradient(90deg, var(--red), var(--yellow) 45%, var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { max-width: 620px; margin: 0 auto; font-size: 18px; color: var(--soft); }
+    .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .cta-note { margin-top: 14px; font-size: 12.5px; color: var(--faint); }
+
+    .shot { margin: 56px auto 0; width: min(920px, 100%); border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-2), 0 40px 120px rgba(0, 0, 0, 0.55); }
+    .shot img { display: block; width: 100%; height: auto; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 72px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .stats div { padding: 26px 22px; }
+    .stats div + div { border-left: 1px solid var(--line); }
+    .stats b { display: block; font-size: 34px; font-weight: 500; letter-spacing: -1.5px; }
+    .stats span { font-size: 13px; color: var(--muted); }
+
+    section { padding: 96px 0 0; }
+    h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+    .sub { margin-top: 12px; max-width: 620px; color: var(--muted); font-size: 16px; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 40px; border-top: 1px solid var(--line); }
+    .feature { padding: 26px 26px 30px 0; border-bottom: 1px solid var(--line); }
+    .feature:not(:nth-child(3n + 1)) { padding-left: 26px; border-left: 1px solid var(--line); }
+    .feature h3 { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+    .feature h3 i { width: 18px; height: 4px; border-radius: 2px; }
+    .feature p { margin-top: 8px; font-size: 14px; color: var(--muted); }
+
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 40px; }
+    .pair figure { margin: 0; }
+    .pair img { display: block; width: 100%; border-radius: 12px; box-shadow: 0 0 0 1px var(--line-2), 0 20px 60px rgba(0, 0, 0, 0.4); }
+    .pair figcaption { margin-top: 12px; font-size: 13px; color: var(--muted); }
+
+    .compare { width: 100%; margin-top: 36px; border-collapse: collapse; font-size: 14px; }
+    .compare th, .compare td { padding: 12px 14px; border-top: 1px solid var(--line); text-align: center; }
+    .compare th:first-child, .compare td:first-child { text-align: left; color: var(--soft); }
+    .compare thead th { border-top: 0; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .compare .us { color: var(--text); background: rgba(34, 197, 94, 0.06); }
+    .compare thead .us { color: var(--green); }
+    .yes { color: var(--green); }
+    .no { color: var(--faint); }
+
+    .downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+    .os { padding: 22px; border-radius: 12px; background: var(--rail); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 6px; }
+    .os[data-mine="true"] { box-shadow: inset 0 0 0 1px var(--green), 0 0 0 4px rgba(34, 197, 94, 0.1); }
+    .os h3 { font-size: 17px; font-weight: 600; }
+    .os p { font-size: 13px; color: var(--muted); }
+    .os .files { display: grid; gap: 8px; margin-top: 12px; }
+    .os .files a { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; text-decoration: none; box-shadow: inset 0 0 0 1px var(--line-2); transition: background 0.15s var(--ease); }
+    .os .files a:hover { background: var(--line); }
+    .os .files em { font-style: normal; color: var(--faint); }
+
+    .callout { margin-top: 26px; padding: 18px 20px; border-radius: 12px; background: rgba(232, 185, 40, 0.06); box-shadow: inset 0 0 0 1px rgba(232, 185, 40, 0.28); font-size: 14px; color: var(--soft); }
+    .callout b { color: var(--yellow); font-weight: 600; }
+    .callout code, .step code, .issues code { padding: 1px 6px; border-radius: 5px; background: var(--rail); font: 500 12.5px "Geist Mono", monospace; color: var(--text); }
+
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 40px; }
+    .step img { display: block; width: 100%; border-radius: 12px; box-shadow: 0 0 0 1px var(--line-2); }
+    .step p { display: flex; gap: 12px; margin-top: 12px; font-size: 14px; color: var(--soft); }
+    .step b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 12px; }
+
+    .issues { margin-top: 32px; border-top: 1px solid var(--line); }
+    .issues details { border-bottom: 1px solid var(--line); }
+    .issues summary { display: flex; align-items: center; gap: 12px; padding: 16px 0; cursor: pointer; list-style: none; font-weight: 500; }
+    .issues summary::-webkit-details-marker { display: none; }
+    .issues summary::after { content: "+"; margin-left: auto; color: var(--faint); font-size: 18px; }
+    .issues details[open] summary::after { content: "−"; }
+    .issues details p { padding: 0 0 18px; color: var(--muted); font-size: 14px; max-width: 760px; }
+
+    footer { margin-top: 110px; padding: 30px 0 40px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+    footer .right { margin-left: auto; display: flex; gap: 18px; }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 820px) {
+      nav .links { display: none; }
+      .stats, .features, .downloads, .pair, .steps { grid-template-columns: 1fr; }
+      .stats div + div { border-left: 0; border-top: 1px solid var(--line); }
+      .feature, .feature:not(:nth-child(3n + 1)) { padding: 22px 0; border-left: 0; }
+      .compare { font-size: 12.5px; }
+      .compare th, .compare td { padding: 10px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="#"><img src="media/logo.svg" alt="" /> Splitload</a>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a href="#extension">Browser extension</a>
+        <a href="#issues">Known issues</a>
+      </div>
+      <a class="btn quiet" href="https://github.com/hasanerman/splitload">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.470 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.590.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap">
+      <span class="eyebrow"><i></i> Free and open source · GPL-3.0</span>
+      <h1>Split it. <span>Load it faster.</span></h1>
+      <p class="lead">A download manager that opens several connections per file, adapts to every server, and never loses progress when your computer crashes.</p>
+      <div class="cta">
+        <a class="btn primary" id="cta" href="#download">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" /></svg>
+          <span id="cta-text">Download Splitload</span>
+        </a>
+        <a class="btn quiet" href="#extension">Connect your browser</a>
+      </div>
+      <p class="cta-note">Windows · macOS · Linux — no account, no ads, no tracking</p>
+      <div class="shot"><img src="media/demo.gif" width="760" height="496" alt="Splitload downloading a file over eight connections" /></div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="stats">
+      <div><b class="mono">32</b><span>connections per file, at most</span></div>
+      <div><b class="mono">1 s</b><span>between crash-safe saves</span></div>
+      <div><b class="mono">0</b><span>open network ports</span></div>
+      <div><b class="mono">3</b><span>languages: EN · TR · RU</span></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Faster where it counts,<br />quiet everywhere else.</h2>
+      <p class="sub">Your browser uses one connection per download. Many servers cap each one. Splitload asks for the file in pieces and fetches them side by side.</p>
+      <div class="features">
+        <div class="feature"><h3><i style="background:var(--green)"></i>Adaptive connections</h3><p>Starts small and adds connections while the speed keeps rising. Backs off when a server says it is too much.</p></div>
+        <div class="feature"><h3><i style="background:var(--yellow)"></i>Work stealing</h3><p>A connection that finishes early takes over half of the slowest remaining part. No idle lanes at the end.</p></div>
+        <div class="feature"><h3><i style="background:var(--red)"></i>Crash-safe resume</h3><p>Progress is journaled every second with fsync and atomic rename. Pull the plug, start again, it continues.</p></div>
+        <div class="feature"><h3><i style="background:var(--ice)"></i>One click from the browser</h3><p>The extension hands downloads over with their cookies, so files behind a login keep working.</p></div>
+        <div class="feature"><h3><i style="background:var(--soft)"></i>Schedule and limits</h3><p>Start new downloads only at night, cap the total speed live, choose how many run at once.</p></div>
+        <div class="feature"><h3><i style="background:var(--green)"></i>Signed auto-updates</h3><p>Checks GitHub Releases, verifies the update signature, installs with one click.</p></div>
+      </div>
+      <div class="pair">
+        <figure><img src="media/history.png" alt="History with time saved" loading="lazy" /><figcaption>Every finished file shows how much time Splitload saved compared to a single connection.</figcaption></figure>
+        <figure><img src="media/settings.png" alt="Settings with release notes" loading="lazy" /><figcaption>Settings stay on one page. Release notes and updates live right there.</figcaption></figure>
+      </div>
+
+      <table class="compare">
+        <thead><tr><th></th><th>Browser</th><th>Classic managers</th><th class="us">Splitload</th></tr></thead>
+        <tbody>
+          <tr><td>Connections per file</td><td>1</td><td>fixed</td><td class="us">adapts to the server</td></tr>
+          <tr><td>Early finishers help slow parts</td><td class="no">—</td><td>rarely</td><td class="us yes">yes</td></tr>
+          <tr><td>Survives a crash or power cut</td><td>partly</td><td>partly</td><td class="us yes">yes</td></tr>
+          <tr><td>Backs off on "too many requests"</td><td class="no">—</td><td class="no">no</td><td class="us yes">yes</td></tr>
+          <tr><td>Price</td><td>free</td><td>often paid</td><td class="us">free, open source</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Download</h2>
+      <p class="sub">Pick your system. The latest release is always on GitHub.</p>
+      <div class="downloads">
+        <div class="os" data-os="windows">
+          <h3>Windows</h3><p>Windows 10 and 11, 64-bit. Installs for your user, no admin rights.</p>
+          <div class="files"><a href="https://github.com/hasanerman/splitload/releases/latest">Installer <em>.exe</em></a></div>
+        </div>
+        <div class="os" data-os="mac">
+          <h3>macOS</h3><p>macOS 11 or newer. Pick the one for your chip.</p>
+          <div class="files">
+            <a href="https://github.com/hasanerman/splitload/releases/latest">Apple Silicon (M1+) <em>.dmg</em></a>
+            <a href="https://github.com/hasanerman/splitload/releases/latest">Intel <em>.dmg</em></a>
+          </div>
+        </div>
+        <div class="os" data-os="linux">
+          <h3>Linux</h3><p>64-bit. Deb for Ubuntu and Debian, AppImage for anything else.</p>
+          <div class="files">
+            <a href="https://github.com/hasanerman/splitload/releases/latest">Debian / Ubuntu <em>.deb</em></a>
+            <a href="https://github.com/hasanerman/splitload/releases/latest">Any distro <em>.AppImage</em></a>
+          </div>
+        </div>
+      </div>
+      <div class="callout">
+        <b>Heads up: Splitload is not code-signed.</b> It is a free hobby project with no paid Windows signing certificate and no Apple Developer account, so your system will warn you once.
+        On <b>Windows</b> click <em>More info → Run anyway</em>. On <b>macOS</b> right-click the app and choose <em>Open</em>, or run <code>xattr -cr /Applications/Splitload.app</code>.
+        Every release is built from the public source by GitHub Actions.
+      </div>
+    </div>
+  </section>
+
+  <section id="extension">
+    <div class="wrap">
+      <h2>Connect your browser</h2>
+      <p class="sub">The extension is not in the browser stores yet, so you add it once by hand. Splitload opens the extensions page and points you to the folder.</p>
+      <div class="steps">
+        <div class="step"><img src="media/ext-step1.png" alt="Turn on developer mode" loading="lazy" /><p><b>1</b>Open <code>chrome://extensions</code> (or <code>edge://</code>, <code>brave://</code>) and turn on Developer mode.</p></div>
+        <div class="step"><img src="media/ext-step2.png" alt="Click Load unpacked" loading="lazy" /><p><b>2</b>Click <em>Load unpacked</em>.</p></div>
+        <div class="step"><img src="media/ext-step3.png" alt="Pick the extension folder" loading="lazy" /><p><b>3</b>Pick the <code>extension</code> folder. Splitload's <em>Copy path</em> button has it ready.</p></div>
+        <div class="step"><img src="media/ext-step4.png" alt="Extension installed" loading="lazy" /><p><b>4</b>Done. Splitload shows <em>Browser connected</em> and takes over downloads.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="issues">
+    <div class="wrap">
+      <h2>Known issues</h2>
+      <p class="sub">Things you might run into, and what to do about them.</p>
+      <div class="issues">
+        <details><summary>Windows or macOS refuses to open the app</summary><p>Expected for unsigned apps. Windows: <em>More info → Run anyway</em>. macOS: right-click → <em>Open</em>, or <code>xattr -cr /Applications/Splitload.app</code>.</p></details>
+        <details><summary>Chrome warns about "developer mode extensions" on start</summary><p>Chrome shows this for every extension added by hand. Click <em>Keep</em>. It goes away once Splitload is in the Chrome Web Store.</p></details>
+        <details><summary>The extensions page did not open</summary><p>Some browsers block opening their settings pages from outside. Type <code>chrome://extensions</code> (or <code>edge://</code>, <code>brave://</code>) into the address bar.</p></details>
+        <details><summary>A download stays on one connection</summary><p>The server does not allow ranged downloads or hides the file size. Splitload falls back to a single connection; nothing to fix on your side.</p></details>
+        <details><summary>Speed drops and Splitload says the server is limiting</summary><p>The server answered <em>429 Too Many Requests</em> or slowed down. Splitload reduced connections on purpose so you do not get blocked.</p></details>
+        <details><summary>A link from a logged-in site fails with 403</summary><p>The link expired. Start the download again from the browser so the extension passes fresh cookies.</p></details>
+        <details><summary>Firefox forgets the extension after a restart</summary><p>Firefox removes temporary add-ons. A signed version on addons.mozilla.org is planned.</p></details>
+        <details><summary>AppImage does not start on Linux</summary><p>Make it executable with <code>chmod +x</code>. On Ubuntu 22.04+ install FUSE 2: <code>sudo apt install libfuse2</code>, or use the <code>.deb</code> package.</p></details>
+        <details><summary>My antivirus flags the installer</summary><p>New unsigned programs sometimes trip heuristics. Releases are built in the open by GitHub Actions; please report the false positive to your antivirus vendor.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>Splitload · GPL-3.0 · no account, no ads, no tracking</span>
+      <div class="right">
+        <a href="https://github.com/hasanerman/splitload">Source</a>
+        <a href="https://github.com/hasanerman/splitload/releases">Releases</a>
+        <a href="https://github.com/hasanerman/splitload/blob/main/PRIVACY.md">Privacy</a>
+        <a href="https://github.com/hasanerman/splitload/issues">Report a problem</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ziyaretcinin sistemini one cikar
+    const ua = navigator.userAgent;
+    const os = /Windows/.test(ua) ? "windows" : /Mac/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : null;
+    const names = { windows: "Windows", mac: "macOS", linux: "Linux" };
+    if (os) {
+      document.querySelector(`.os[data-os="${os}"]`).dataset.mine = "true";
+      document.getElementById("cta-text").textContent = `Download for ${names[os]}`;
+    }
+  </script>
+</body>
+</html>
