@@ -36,7 +36,7 @@ async function cookieHeader(url) {
 }
 
 function flash(ok) {
-  chrome.action.setBadgeBackgroundColor({ color: ok ? "#43d6c8" : "#e5675f" });
+  chrome.action.setBadgeBackgroundColor({ color: ok ? "#3ac46b" : "#e5483b" });
   chrome.action.setBadgeText({ text: ok ? "+1" : "!" });
   setTimeout(() => chrome.action.setBadgeText({ text: "" }), 2500);
 }
