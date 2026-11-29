@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { mockBridge } from "./mock";
 
 export type Status = "queued" | "probing" | "downloading" | "verifying" | "paused" | "done" | "failed";
@@ -38,7 +39,31 @@ export interface AddRequest {
   sha256?: string;
 }
 
+export type Theme = "system" | "dark" | "light";
+
+export interface Settings {
+  downloadDir: string | null;
+  maxActive: number;
+  connections: number;
+  speedLimit: number;
+  notifyDone: boolean;
+  notifyFailed: boolean;
+  theme: Theme;
+  acceptBrowser: boolean;
+}
+
+export interface LinkStatus {
+  listening: boolean;
+  registered: boolean;
+  problem: string | null;
+  extensionId: string;
+}
+
 export interface Bridge {
+  getSettings(): Promise<Settings>;
+  setSettings(s: Settings): Promise<Settings>;
+  browserStatus(): Promise<LinkStatus>;
+  notify(title: string, body: string): Promise<void>;
   list(): Promise<Item[]>;
   add(req: AddRequest): Promise<number[]>;
   pause(id: number): Promise<void>;
@@ -55,6 +80,14 @@ export interface Bridge {
 export const isActive = (s: Status) => s === "probing" || s === "downloading" || s === "verifying";
 
 const tauriBridge: Bridge = {
+  getSettings: () => invoke("get_settings"),
+  setSettings: (settings) => invoke("set_settings", { settings }),
+  browserStatus: () => invoke("browser_status"),
+  notify: async (title, body) => {
+    let granted = await isPermissionGranted();
+    if (!granted) granted = (await requestPermission()) === "granted";
+    if (granted) sendNotification({ title, body });
+  },
   list: () => invoke("list"),
   add: (req) => invoke("add", { req }),
   pause: (id) => invoke("pause", { id }),

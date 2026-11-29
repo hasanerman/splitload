@@ -1,4 +1,4 @@
-import type { AddRequest, Bridge, Item } from "./api";
+import type { AddRequest, Bridge, Item, Settings } from "./api";
 
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
@@ -173,7 +173,31 @@ function start() {
   }, 250);
 }
 
+let settings: Settings = {
+  downloadDir: null,
+  maxActive: 3,
+  connections: 8,
+  speedLimit: 0,
+  notifyDone: true,
+  notifyFailed: true,
+  theme: "system",
+  acceptBrowser: true,
+};
+
 export const mockBridge: Bridge = {
+  async getSettings() {
+    return { ...settings };
+  },
+  async setSettings(next) {
+    settings = { ...next, maxActive: Math.min(8, Math.max(1, next.maxActive)), connections: Math.min(32, Math.max(1, next.connections)) };
+    return { ...settings };
+  },
+  async browserStatus() {
+    return { listening: true, registered: true, problem: null, extensionId: "midancigphgaoikfgcceibbijajfiahc" };
+  },
+  async notify(title, body) {
+    console.info("notify", title, body);
+  },
   async list() {
     start();
     return [...items.values()].map(plain);
@@ -218,7 +242,7 @@ export const mockBridge: Bridge = {
   async openFile() {},
   async reveal() {},
   async defaultDir() {
-    return DIR;
+    return settings.downloadDir ?? DIR;
   },
   async pickDir(current) {
     return current;
