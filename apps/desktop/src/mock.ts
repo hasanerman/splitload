@@ -208,6 +208,10 @@ let settings: Settings = {
 };
 
 export const mockBridge: Bridge = {
+  async checkUpdate() {
+    return null;
+  },
+  async installUpdate() {},
   async openRepo() {
     window.open("https://github.com/hasanerman/internet-download", "_blank");
   },

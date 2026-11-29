@@ -108,6 +108,12 @@ export default function App() {
     return () => media.removeEventListener("change", apply);
   }, [settings.theme]);
 
+  const [update, setUpdate] = useState<{ version: string; busy: boolean } | null>(null);
+  useEffect(() => {
+    // acilista bi kere bak yeter, hata olursa sessiz gec
+    bridge.checkUpdate().then((v) => v && setUpdate({ version: v, busy: false })).catch(() => {});
+  }, []);
+
   const [, setUiLang] = useState("");
   useEffect(() => {
     const resolved = setLang(settings.language);
@@ -206,6 +212,18 @@ export default function App() {
           <Mark /> splitload
         </button>
         <span className="topbar-speed">{totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}</span>
+        {update && (
+          <button
+            className="btn btn--quiet update-pill"
+            disabled={update.busy}
+            onClick={() => {
+              setUpdate({ ...update, busy: true });
+              bridge.installUpdate().catch(() => setUpdate({ ...update, busy: false }));
+            }}
+          >
+            {update.busy ? t("updating") : `${t("updateTo")} ${update.version}`}
+          </button>
+        )}
         <button className="btn btn--primary" onClick={() => openAdd()}>
           <PlusIcon /> {t("addLink")}
         </button>

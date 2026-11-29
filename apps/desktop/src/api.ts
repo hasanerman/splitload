@@ -1,3 +1,5 @@
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -84,6 +86,8 @@ export interface LinkStatus {
 
 export interface Bridge {
   openRepo(): Promise<void>;
+  checkUpdate(): Promise<string | null>;
+  installUpdate(): Promise<void>;
   setLanguage(lang: string): Promise<void>;
   browsers(): Promise<BrowserInfo[]>;
   openExtensionSetup(id: string): Promise<string>;
@@ -106,7 +110,18 @@ export interface Bridge {
 
 export const isActive = (s: Status) => s === "probing" || s === "downloading" || s === "verifying";
 
+let pending: Update | null = null;
+
 const tauriBridge: Bridge = {
+  checkUpdate: async () => {
+    pending = await check();
+    return pending?.version ?? null;
+  },
+  installUpdate: async () => {
+    if (!pending) return;
+    await pending.downloadAndInstall();
+    await relaunch();
+  },
   openRepo: () => invoke("open_repo"),
   setLanguage: (lang) => invoke("set_language", { lang }),
   browsers: () => invoke("browsers"),

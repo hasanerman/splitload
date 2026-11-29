@@ -1202,3 +1202,8 @@ tr[aria-selected="true"] .row-actions {
 .stage {
   padding-bottom: 72px;
 }
+
+.update-pill {
+  color: var(--done);
+  font-variant-numeric: tabular-nums;
+}
