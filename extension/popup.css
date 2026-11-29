@@ -1,0 +1,90 @@
+:root {
+  --bed: #0f1315;
+  --foam: #e4ebec;
+  --silt: #7d898e;
+  --current: #43d6c8;
+  --eddy: #e0a84a;
+  --snag: #e5675f;
+  --rim: rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bed: #ffffff;
+    --foam: #10171a;
+    --silt: #687479;
+    --current: #0d9488;
+    --eddy: #b26b00;
+    --snag: #c2362e;
+    --rim: rgba(16, 23, 26, 0.09);
+    color-scheme: light;
+  }
+}
+
+body {
+  width: 280px;
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  background: var(--bed);
+  color: var(--foam);
+  font: 13px/1.5 system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rim);
+  font-size: 14px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--silt);
+}
+
+.status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status[data-state="ok"] {
+  color: var(--current);
+}
+
+.status[data-state="idle"] {
+  color: var(--eddy);
+}
+
+.status[data-state="bad"] {
+  color: var(--snag);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--current);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--silt);
+}
