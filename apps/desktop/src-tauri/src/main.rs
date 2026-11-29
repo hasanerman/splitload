@@ -72,6 +72,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::list,
             commands::open_folder,
+            commands::open_releases,
+            commands::quit,
             commands::add,
             commands::pause,
             commands::resume,

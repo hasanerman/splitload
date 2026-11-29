@@ -105,6 +105,18 @@ pub async fn open_repo(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn open_releases(app: AppHandle) -> Result<(), String> {
+    app.opener()
+        .open_url(format!("{REPO_URL}/releases"), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
 pub async fn set_language(
     dl: Dl<'_>,
     tray: State<'_, crate::tray::Tray>,
