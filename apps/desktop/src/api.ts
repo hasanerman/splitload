@@ -100,8 +100,8 @@ const tauriBridge: Bridge = {
     const picked = await open({ directory: true, defaultPath: current });
     return typeof picked === "string" ? picked : null;
   },
-  onItem: (cb) => listen<Item>("akis://item", (e) => cb(e.payload)),
-  onRemoved: (cb) => listen<number>("akis://removed", (e) => cb(e.payload)),
+  onItem: (cb) => listen<Item>("splitload://item", (e) => cb(e.payload)),
+  onRemoved: (cb) => listen<number>("splitload://removed", (e) => cb(e.payload)),
 };
 
 // tauri disinda (tarayıcıda tasarım bakarken) sahte veri kullan

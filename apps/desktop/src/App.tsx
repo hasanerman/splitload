@@ -177,7 +177,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <span className="brand">
-          <Mark /> akış
+          <Mark /> splitload
         </span>
         <span className="topbar-speed">{totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}</span>
         <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t("settings")} title={t("settings")}>
