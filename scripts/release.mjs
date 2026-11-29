@@ -23,4 +23,7 @@ mkdirSync(bin, { recursive: true });
 copyFileSync(join(root, "target", "release", `splitload-host${exe}`), join(bin, `splitload-host-${triple}${exe}`));
 
 run("node", [join("scripts", "package-extension.mjs")]);
-run("npx", ["tauri", "build", "--config", join("src-tauri", "tauri.release.conf.json"), ...extra], desktop);
+const configs = ["--config", join("src-tauri", "tauri.release.conf.json")];
+// imza anahtari yoksa updater dosyalari uretilmez, local build bozulmasin
+if (process.env.TAURI_SIGNING_PRIVATE_KEY) configs.push("--config", join("src-tauri", "tauri.updater.conf.json"));
+run("npx", ["tauri", "build", ...configs, ...extra], desktop);

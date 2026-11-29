@@ -54,5 +54,16 @@
     },
     "publisher": "Splitload",
     "shortDescription": "Fast, resumable multi-connection download manager"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PASTE_PUBLIC_KEY_HERE",
+      "endpoints": [
+        "https://github.com/hasanerman/internet-download/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
