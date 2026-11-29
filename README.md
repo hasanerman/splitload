@@ -19,6 +19,11 @@ crates/
       naming.rs   content-disposition, windows-safe file names
     tests/        integration tests against a local throttled http server
   cli/      `akis` command line, used to exercise the engine
+apps/
+  desktop/        tauri v2 app
+    src/          react ui (hero flow view, segment lanes, queue list, add dialog)
+    src/mock.ts   simulated engine, used when the ui runs in a plain browser
+    src-tauri/    rust side: download queue, persistence, ipc commands
 docs/
   ROADMAP.md
 ```
@@ -31,6 +36,16 @@ cargo run --release -p akis-cli -- <url> --limit 2M --sha256 <hex>
 ```
 
 ctrl+c pauses. running the same command again resumes.
+
+## desktop app
+
+```
+cd apps/desktop
+npm install
+npm run tauri dev
+```
+
+`npm run dev` alone opens the ui in a browser with simulated downloads.
 
 ## test
 

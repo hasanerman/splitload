@@ -37,8 +37,11 @@
 
 ## next: app (tauri)
 
-- [ ] tauri v2 shell, engine runs in the rust side, ui gets progress events
-- [ ] segment map visual (each connection as a live bar)
+- [x] tauri v2 shell, engine runs in the rust side, ui gets progress events
+- [x] segment map visual (each connection as a live bar)
+- [x] queue with 3 parallel downloads, persisted across restarts
+- [x] paste or drop a link anywhere to add it
+- [x] dark / light follows the system
 - [ ] clipboard watcher, drag & drop links, batch paste
 - [ ] categories by type, smart folders
 - [ ] tray, notifications, schedule (start at night, shutdown when done)
