@@ -61,7 +61,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3MDAzODUxOUMwOThDODQKUldTRWpBbWNVVGdBVjU3czF3bnJ3U0V0Z0tHSlZvS2VJY2xzOTI2MW9Bd2RWemNiMEZLNDU0SzcK",
       "endpoints": [
-        "https://github.com/hasanerman/internet-download/releases/latest/download/latest.json"
+        "https://github.com/hasanerman/splitload/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

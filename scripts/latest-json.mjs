@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const conf = JSON.parse(readFileSync(join(root, "apps", "desktop", "src-tauri", "tauri.conf.json"), "utf8"));
-const repo = process.env.GITHUB_REPOSITORY ?? "hasanerman/internet-download";
+const repo = process.env.GITHUB_REPOSITORY ?? "hasanerman/splitload";
 const tag = process.env.GITHUB_REF_NAME ?? `v${conf.version}`;
 const nsis = join(root, "target", "release", "bundle", "nsis");
 const setup = readdirSync(nsis).find((f) => f.endsWith("-setup.exe"));

@@ -95,7 +95,7 @@ pub async fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-const REPO_URL: &str = "https://github.com/hasanerman/internet-download";
+const REPO_URL: &str = "https://github.com/hasanerman/splitload";
 
 #[tauri::command]
 pub async fn open_repo(app: AppHandle) -> Result<(), String> {
@@ -134,7 +134,7 @@ pub async fn browsers() -> Result<Vec<BrowserInfo>, String> {
 }
 
 #[tauri::command]
-pub async fn open_extension_setup(app: AppHandle, id: String) -> Result<String, String> {
+pub async fn open_extension_setup(app: AppHandle, id: String) -> Result<setup::SetupInfo, String> {
     setup::open_setup(&app, &id)
 }
 

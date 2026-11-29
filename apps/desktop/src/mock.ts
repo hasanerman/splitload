@@ -262,7 +262,7 @@ export const mockBridge: Bridge = {
   },
   async openReleases() {
     window.open(
-      "https://github.com/hasanerman/internet-download/releases",
+      "https://github.com/hasanerman/splitload/releases",
       "_blank",
     );
   },
@@ -271,7 +271,7 @@ export const mockBridge: Bridge = {
     console.info("open", path);
   },
   async openRepo() {
-    window.open("https://github.com/hasanerman/internet-download", "_blank");
+    window.open("https://github.com/hasanerman/splitload", "_blank");
   },
   async setLanguage() {},
   async browsers() {
@@ -285,7 +285,7 @@ export const mockBridge: Bridge = {
     setTimeout(() => {
       extensionSeen = Math.round(Date.now() / 1000);
     }, 4000);
-    return "C:\\Users\\demo\\splitload\\extension";
+    return { folder: "C:\\Users\\demo\\splitload\\extension", page: "chrome://extensions" };
   },
   async getSettings() {
     return { ...settings };
