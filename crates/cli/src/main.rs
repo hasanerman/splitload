@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use akis_engine::{Engine, EngineError, Job, Options, Phase};
+use akis_engine::{Engine, EngineError, Job, Options, Phase, SpeedLimit};
 use clap::Parser;
 use indicatif::{ProgressBar, ProgressStyle};
 
@@ -48,7 +48,7 @@ async fn main() -> ExitCode {
 
     let opts = Options {
         connections: args.connections.clamp(1, 32),
-        speed_limit: args.limit,
+        speed_limit: args.limit.map(SpeedLimit::new),
         sha256: args.sha256,
         ..Options::default()
     };

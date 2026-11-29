@@ -8,7 +8,7 @@ use reqwest::{Client, StatusCode, Url};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::{EngineError, Result};
-use crate::limiter::Limiter;
+use crate::limiter::SpeedLimit;
 use crate::plan::Plan;
 use crate::probe;
 use crate::storage::Storage;
@@ -24,7 +24,7 @@ pub(crate) struct Ctx {
     pub validator: Option<String>,
     pub plan: Mutex<Plan>,
     pub storage: Storage,
-    pub limiter: Option<Limiter>,
+    pub limiter: Option<SpeedLimit>,
     pub cancel: CancellationToken,
     pub active: AtomicUsize,
     pub limit: AtomicUsize,

@@ -12,7 +12,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::{EngineError, Result};
 use crate::journal::Journal;
-use crate::limiter::Limiter;
+use crate::limiter::SpeedLimit;
 use crate::naming;
 use crate::plan::Plan;
 use crate::probe;
@@ -29,7 +29,7 @@ const START_CONNECTIONS: usize = 2;
 pub struct Options {
     pub connections: usize,
     pub min_segment: u64,
-    pub speed_limit: Option<u64>,
+    pub speed_limit: Option<SpeedLimit>,
     pub max_retries: u32,
     pub headers: HeaderMap,
     pub sha256: Option<String>,
@@ -224,7 +224,7 @@ async fn download(
         validator: info.validator.clone(),
         plan: Mutex::new(plan),
         storage: storage.clone(),
-        limiter: opts.speed_limit.map(Limiter::new),
+        limiter: opts.speed_limit.clone(),
         cancel: work.clone(),
         active: AtomicUsize::new(0),
         limit: AtomicUsize::new(if info.ranged {
