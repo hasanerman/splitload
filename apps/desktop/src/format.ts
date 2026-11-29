@@ -1,6 +1,7 @@
 import { lang } from "./i18n";
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
+const UNITS_BY_LANG = { tr: ["sa", "dk", "sn"], en: ["h", "m", "s"], ru: ["ч", "мин", "с"] } as const;
 
 function scaled(n: number): [number, string] {
   let i = 0;
@@ -46,7 +47,7 @@ function span(seconds: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const r = s % 60;
-  const [hh, mm, ss] = lang.startsWith("tr") ? ["sa", "dk", "sn"] : ["h", "m", "s"];
+  const [hh, mm, ss] = UNITS_BY_LANG[lang];
   if (h > 0) return `${h} ${hh} ${m} ${mm}`;
   if (m > 0) return `${m} ${mm} ${r} ${ss}`;
   return `${r} ${ss}`;

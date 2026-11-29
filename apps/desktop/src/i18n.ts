@@ -107,6 +107,8 @@ const tr = {
   setSortByTypeHint: "Video, Müzik, Arşivler, Programlar, Belgeler, Resimler",
   setCloseToTray: "Pencereyi kapatınca tepside çalışmaya devam et",
   setCloseToTrayHint: "İndirmeler arka planda sürer. Çıkmak için tepsi simgesine sağ tıkla.",
+  setLanguage: "Dil",
+  langSystem: "Sistem",
   close: "Kapat",
 };
 
@@ -221,11 +223,151 @@ const en: Record<Key, string> = {
   setSortByTypeHint: "Video, Music, Archives, Programs, Documents, Pictures",
   setCloseToTray: "Keep running in the tray when the window is closed",
   setCloseToTrayHint: "Downloads keep going. Right click the tray icon to quit.",
+  setLanguage: "Language",
+  langSystem: "System",
   close: "Close",
 };
 
-export const lang = navigator.language || "tr";
-const dict = lang.toLowerCase().startsWith("tr") ? tr : en;
+const ru: Record<Key, string> = {
+  addLink: "Добавить ссылку",
+  flowingNow: "Сейчас загружается",
+  idleTitle: "Вставьте ссылку",
+  idleBody: "Нажмите Ctrl+V, чтобы взять ссылку из буфера обмена, или перетащите её в окно. Splitload сам подбирает число соединений под каждый сервер.",
+  calmTitle: "Сейчас ничего не загружается",
+  calmBody: "Очередь пуста. Добавьте ссылку и следите за загрузкой здесь.",
+  pause: "Пауза",
+  resume: "Продолжить",
+  retry: "Повторить",
+  openFolder: "Открыть папку",
+  openFile: "Открыть",
+  remove: "Убрать из списка",
+  connections: "соединений",
+  throttled: "Сервер ограничил скорость, соединений стало меньше",
+  noRange: "Сервер не поддерживает загрузку частями, одно соединение",
+  resumed: "Продолжает с места остановки",
+  probing: "Подключение",
+  verifying: "Проверка",
+  queued: "В очереди",
+  paused: "На паузе",
+  done: "Готово",
+  failed: "Ошибка",
+  of: "/",
+  total: "всего",
+  queueTitle: "Список",
+  emptyList: "Загрузок пока нет.",
+  dialogTitle: "Добавить ссылку",
+  dialogLinks: "Ссылки",
+  dialogLinksHint: "По одной ссылке в строке. Несколько ссылок встанут в очередь.",
+  dialogFolder: "Папка для сохранения",
+  dialogChange: "Изменить",
+  dialogAdvanced: "Дополнительно",
+  dialogConnections: "Максимум соединений",
+  dialogName: "Имя файла",
+  dialogNameHint: "Оставьте пустым, чтобы взять имя от сервера.",
+  dialogSha: "SHA-256",
+  dialogShaHint: "Если указать, файл будет проверен после загрузки.",
+  dialogSubmit: "Скачать",
+  dialogCancel: "Отмена",
+  errEmpty: "Введите хотя бы одну ссылку.",
+  errInvalid: "Эта строка не похожа на ссылку:",
+  errSha: "SHA-256 должен состоять из 64 шестнадцатеричных символов.",
+  "err.network": "Соединение прервалось. Попробуйте ещё раз.",
+  "err.disk": "Не удалось записать на диск. Проверьте свободное место и доступ к папке.",
+  "err.changed": "Файл на сервере изменился. Нужно скачать заново.",
+  "err.checksum": "SHA-256 не совпал. Файл может быть повреждён.",
+  "err.url": "Ссылка недействительна.",
+  "err.stalled": "Сервер продолжает отклонять соединения.",
+  "err.http-403": "Сервер отказал в доступе (403). Возможно, срок действия ссылки истёк.",
+  "err.http-404": "Файл не найден на сервере (404).",
+  "err.http-410": "Срок действия ссылки истёк (410).",
+  "err.http": "Сервер вернул ошибку",
+  "err.disabled": "Загрузки из браузера отключены.",
+  settings: "Настройки",
+  setDownloads: "Загрузки",
+  setParallel: "Одновременных загрузок",
+  setParallelHint: "Остальные ждут в очереди.",
+  setConnections: "Максимум соединений на файл",
+  setConnectionsHint: "Splitload увеличивает число соединений до этого предела, если сервер позволяет.",
+  setLimit: "Общий лимит скорости",
+  setLimitHint: "МБ/с. 0 означает без ограничений. Применяется сразу.",
+  setNotify: "Уведомления",
+  setNotifyDone: "Сообщать о завершении загрузки",
+  setNotifyFailed: "Сообщать об ошибке загрузки",
+  setTheme: "Оформление",
+  themeSystem: "Системное",
+  themeDark: "Тёмное",
+  themeLight: "Светлое",
+  setBrowser: "Браузер",
+  setAccept: "Принимать загрузки из браузера",
+  browserReady: "Связь с расширением готова.",
+  browserProblem: "Не удалось связаться с расширением:",
+  browserHowTo: "В Chrome или Edge откройте страницу расширений, включите режим разработчика, нажмите «Загрузить распакованное» и выберите папку extension из проекта.",
+  extensionId: "ID расширения",
+  notifyDoneTitle: "Загрузка завершена",
+  notifyFailedTitle: "Ошибка загрузки",
+  chartTitle: "Скорость, поминутно",
+  chartWaiting: "График появится через несколько секунд",
+  chartAvg: "сред.",
+  elapsed: "Прошло",
+  average: "Средняя",
+  remaining: "Осталось",
+  doneIn: "Splitload скачал этот файл за",
+  colFile: "Файл",
+  colSize: "Размер",
+  colProgress: "Прогресс",
+  colSpeed: "Скорость",
+  colTime: "Время",
+  colLeft: "Осталось",
+  filterAll: "Все",
+  filterActive: "Активные",
+  filterDone: "Завершённые",
+  filterFailed: "С ошибкой",
+  bcTitle: "Подключите браузер",
+  bcBody: "Подключите один раз, и загрузки из браузера сами пойдут через Splitload.",
+  bcConnect: "Подключить",
+  bcStep1: "На открывшейся странице расширений включите режим разработчика.",
+  bcStep2: "Нажмите «Загрузить распакованное».",
+  bcStep3: "Выберите папку extension, выделенную в Проводнике.",
+  bcWaiting: "Ждём подключения расширения…",
+  bcDone: "Браузер подключён. Теперь загрузки идут через Splitload.",
+  bcLater: "Позже",
+  bcNone: "Поддерживаемый браузер не найден.",
+  extensionSeen: "Расширение подключено, последний раз",
+  close: "Закрыть",
+  setSortByType: "Раскладывать готовые файлы по папкам по типу",
+  setSortByTypeHint: "Видео, Музыка, Архивы, Программы, Документы, Изображения",
+  setCloseToTray: "При закрытии окна продолжать работу в трее",
+  setCloseToTrayHint: "Загрузки продолжаются. Чтобы выйти, нажмите правой кнопкой на значок в трее.",
+  setLanguage: "Язык",
+  langSystem: "Системный",
+};
+
+export type Lang = "tr" | "en" | "ru";
+export type LangChoice = "system" | Lang;
+export const LANGS: [Lang, string][] = [
+  ["tr", "Türkçe"],
+  ["en", "English"],
+  ["ru", "Русский"],
+];
+
+const dicts: Record<Lang, Record<Key, string>> = { tr, en, ru };
+
+function resolve(choice: LangChoice): Lang {
+  if (choice !== "system") return choice;
+  const sys = (navigator.language || "en").toLowerCase();
+  return sys.startsWith("tr") ? "tr" : sys.startsWith("ru") ? "ru" : "en";
+}
+
+export let lang: Lang = resolve("system");
+let dict = dicts[lang];
+
+export function setLang(choice: LangChoice): Lang {
+  lang = resolve(choice);
+  dict = dicts[lang];
+  // uppercase css lang a bakıyo, en arayüzde FİLE cıkmasın
+  document.documentElement.lang = lang;
+  return lang;
+}
 
 export function t(key: Key): string {
   return dict[key];

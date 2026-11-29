@@ -13,7 +13,7 @@ function tick(bps: number): string {
   const mb = bps / MB;
   return `${mb.toLocaleString(lang, { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB/s`;
 }
-const MIN_LABEL = lang.toLowerCase().startsWith("tr") ? "dk" : "min";
+const MIN_LABEL = { tr: "dk", en: "min", ru: "мин" } as const;
 
 function niceCeil(bps: number): number {
   const mb = Math.max(bps / MB, 0.1);
@@ -115,7 +115,7 @@ export function SpeedChart({ samples, average }: { samples: Sample[]; average: n
                 {m > 0 && <line className="chart-grid chart-grid--minute" x1={x(t0 + m * 60_000)} x2={x(t0 + m * 60_000)} y1={PAD.t} y2={H - PAD.b} />}
                 {i % labelEvery === 0 && (
                   <text className="chart-tick" x={x(t0 + m * 60_000)} y={H - 8} textAnchor={m === 0 ? "start" : "middle"}>
-                    {m === 0 ? "0" : `${m} ${MIN_LABEL}`}
+                    {m === 0 ? "0" : `${m} ${MIN_LABEL[lang]}`}
                   </text>
                 )}
               </g>
