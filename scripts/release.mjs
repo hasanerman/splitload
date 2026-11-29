@@ -1,0 +1,26 @@
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const desktop = join(root, "apps", "desktop");
+const windows = process.platform === "win32";
+const exe = windows ? ".exe" : "";
+const extra = process.argv.slice(2);
+
+function run(cmd, args, cwd = root) {
+  console.log(`> ${cmd} ${args.join(" ")}`);
+  execFileSync(cmd, args, { cwd, stdio: "inherit", shell: windows });
+}
+
+const triple = execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(/^host: (.+)$/m)[1].trim();
+
+run("cargo", ["build", "--release", "-p", "splitload-host"]);
+// tauri sidecar adinin sonunda target triple bekliyo
+const bin = join(desktop, "src-tauri", "binaries");
+mkdirSync(bin, { recursive: true });
+copyFileSync(join(root, "target", "release", `splitload-host${exe}`), join(bin, `splitload-host-${triple}${exe}`));
+
+run("node", [join("scripts", "package-extension.mjs")]);
+run("npx", ["tauri", "build", "--config", join("src-tauri", "tauri.release.conf.json"), ...extra], desktop);
