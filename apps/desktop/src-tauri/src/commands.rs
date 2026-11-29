@@ -73,15 +73,24 @@ pub async fn set_settings(dl: Dl<'_>, settings: Settings) -> Result<Settings, St
     dl.set_settings(settings)
 }
 
+const REPO_URL: &str = "https://github.com/hasanerman/internet-download";
+
+#[tauri::command]
+pub async fn open_repo(app: AppHandle) -> Result<(), String> {
+    app.opener()
+        .open_url(REPO_URL, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn set_language(
     dl: Dl<'_>,
     tray: State<'_, crate::tray::Tray>,
     lang: String,
 ) -> Result<(), String> {
-    let turkish = lang.to_lowercase().starts_with("tr");
-    dl.set_language(turkish);
-    tray.relabel(turkish);
+    let lang = crate::settings::Lang::from_code(&lang);
+    dl.set_language(lang);
+    tray.relabel(lang);
     Ok(())
 }
 

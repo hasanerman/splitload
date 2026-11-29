@@ -63,6 +63,7 @@ fn main() {
             commands::browser_status,
             commands::browsers,
             commands::set_language,
+            commands::open_repo,
             commands::open_extension_setup,
         ])
         .run(tauri::generate_context!())

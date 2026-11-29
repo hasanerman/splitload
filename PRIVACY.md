@@ -32,4 +32,4 @@ splitload does not sell, share or transfer your data to anyone.
 
 ## contact
 
-questions or requests: open an issue at https://github.com/hasanerman/splitload/issues
+questions or requests: open an issue at https://github.com/hasanerman/internet-download/issues
