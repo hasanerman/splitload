@@ -79,12 +79,12 @@ export function Mark({ size = 18 }: P) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true">
       <rect x="1" y="4" width="16" height="2" rx="1" fill="var(--channel)" />
-      <rect x="1" y="4" width="11" height="2" rx="1" fill="var(--current)" />
+      <rect x="1" y="4" width="11" height="2" rx="1" fill="var(--ember)" />
       <rect x="1" y="8" width="16" height="2" rx="1" fill="var(--channel)" />
-      <rect x="1" y="8" width="6" height="2" rx="1" fill="var(--current)" />
-      <rect x="8" y="8" width="4" height="2" rx="1" fill="var(--current)" />
+      <rect x="1" y="8" width="6" height="2" rx="1" fill="var(--ember)" />
+      <rect x="8" y="8" width="4" height="2" rx="1" fill="var(--ember)" />
       <rect x="1" y="12" width="16" height="2" rx="1" fill="var(--channel)" />
-      <rect x="1" y="12" width="14" height="2" rx="1" fill="var(--current-dim)" />
+      <rect x="1" y="12" width="14" height="2" rx="1" fill="var(--ember-dim)" />
     </svg>
   );
 }

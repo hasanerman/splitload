@@ -11,10 +11,10 @@ function fill(s: Seg) {
   return span > 0 ? Math.min(1, (s[2] - s[0]) / span) : 1;
 }
 
-export function Lanes({ segments, total, tone = "current" }: { segments: Seg[]; total: number | null; tone?: "current" | "eddy" }) {
+export function Lanes({ segments, total }: { segments: Seg[]; total: number | null }) {
   if (!total || segments.length === 0) {
     return (
-      <div className="lanes" data-tone={tone}>
+      <div className="lanes">
         <div className="map map--unknown" />
       </div>
     );
@@ -26,7 +26,7 @@ export function Lanes({ segments, total, tone = "current" }: { segments: Seg[]; 
     .slice(0, MAX_LANES);
 
   return (
-    <div className="lanes" data-tone={tone} aria-hidden="true">
+    <div className="lanes" aria-hidden="true">
       <div className="map">
         {segments.map((s) => (
           <div key={s[0]} className={s[0] > 0 ? "map-seg map-seg--seam" : "map-seg"} style={{ left: pct(s[0], total), width: pct(s[1] - s[0], total) }}>
