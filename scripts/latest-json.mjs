@@ -10,9 +10,15 @@ const nsis = join(root, "target", "release", "bundle", "nsis");
 const setup = readdirSync(nsis).find((f) => f.endsWith("-setup.exe"));
 if (!setup) throw new Error("no setup exe in " + nsis);
 
+const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+// changelogdaki "## 0.1.0" basligindan sonraki kisim surum notu oluyo
+const section = changelog.split(/^## /m).find((part) => part.split(/\r?\n/)[0].trim() === conf.version);
+const notes = section ? section.slice(section.indexOf("\n") + 1).trim() : `splitload ${tag}`;
+writeFileSync(join(nsis, "notes.md"), notes);
+
 const latest = {
   version: conf.version,
-  notes: `splitload ${tag}`,
+  notes,
   pub_date: new Date().toISOString(),
   platforms: {
     "windows-x86_64": {

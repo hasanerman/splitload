@@ -32,4 +32,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes             target/release/bundle/nsis/*-setup.exe             target/release/bundle/nsis/*-setup.exe.sig             target/release/bundle/nsis/latest.json             dist/store/*.zip
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file target/release/bundle/nsis/notes.md             target/release/bundle/nsis/*-setup.exe             target/release/bundle/nsis/*-setup.exe.sig             target/release/bundle/nsis/latest.json             dist/store/*.zip
