@@ -205,6 +205,10 @@ let settings: Settings = {
   closeToTray: true,
   sortByType: false,
   language: "system",
+  launchAtStartup: false,
+  scheduleOn: false,
+  scheduleFrom: "02:00",
+  scheduleTo: "08:00",
 };
 
 export const mockBridge: Bridge = {
@@ -212,6 +216,9 @@ export const mockBridge: Bridge = {
     return null;
   },
   async installUpdate() {},
+  async openFolder(path) {
+    console.info("open", path);
+  },
   async openRepo() {
     window.open("https://github.com/hasanerman/internet-download", "_blank");
   },

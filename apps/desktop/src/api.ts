@@ -74,6 +74,10 @@ export interface Settings {
   closeToTray: boolean;
   sortByType: boolean;
   language: LangChoice;
+  launchAtStartup: boolean;
+  scheduleOn: boolean;
+  scheduleFrom: string;
+  scheduleTo: string;
 }
 
 export interface LinkStatus {
@@ -86,6 +90,7 @@ export interface LinkStatus {
 
 export interface Bridge {
   openRepo(): Promise<void>;
+  openFolder(path: string): Promise<void>;
   checkUpdate(): Promise<string | null>;
   installUpdate(): Promise<void>;
   setLanguage(lang: string): Promise<void>;
@@ -123,6 +128,7 @@ const tauriBridge: Bridge = {
     await relaunch();
   },
   openRepo: () => invoke("open_repo"),
+  openFolder: (path) => invoke("open_folder", { path }),
   setLanguage: (lang) => invoke("set_language", { lang }),
   browsers: () => invoke("browsers"),
   openExtensionSetup: (id) => invoke("open_extension_setup", { id }),

@@ -22,6 +22,10 @@ const DEFAULT_SETTINGS: Settings = {
   closeToTray: true,
   sortByType: false,
   language: "system",
+  launchAtStartup: false,
+  scheduleOn: false,
+  scheduleFrom: "02:00",
+  scheduleTo: "08:00",
 };
 
 const URL_RE = /https?:\/\/[^\s"<>]+/g;

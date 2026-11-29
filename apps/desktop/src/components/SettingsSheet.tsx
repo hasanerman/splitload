@@ -138,6 +138,47 @@ export function SettingsSheet({ open, settings, defaultDir, onOpenChange, onChan
                 <span className="field-hint">{t("setCloseToTrayHint")}</span>
               </span>
             </label>
+            <label className="check check--hint">
+              <input type="checkbox" checked={settings.launchAtStartup} onChange={(e) => patch({ launchAtStartup: e.target.checked })} />
+              <span className="set-text">
+                <span>{t("setStartup")}</span>
+                <span className="field-hint">{t("setStartupHint")}</span>
+              </span>
+            </label>
+          </section>
+
+          <section className="set-group">
+            <h3 className="eyebrow">{t("setSchedule")}</h3>
+            <label className="check check--hint">
+              <input type="checkbox" checked={settings.scheduleOn} onChange={(e) => patch({ scheduleOn: e.target.checked })} />
+              <span className="set-text">
+                <span>{t("setScheduleOn")}</span>
+                <span className="field-hint">{t("setScheduleHint")}</span>
+              </span>
+            </label>
+            <div className="schedule" data-off={!settings.scheduleOn}>
+              <label className="field">
+                <span className="field-label">{t("setFrom")}</span>
+                <input
+                  type="time"
+                  className="input input--time"
+                  value={settings.scheduleFrom}
+                  disabled={!settings.scheduleOn}
+                  onChange={(e) => e.target.value && patch({ scheduleFrom: e.target.value })}
+                />
+              </label>
+              <span className="schedule-dash" aria-hidden="true">–</span>
+              <label className="field">
+                <span className="field-label">{t("setTo")}</span>
+                <input
+                  type="time"
+                  className="input input--time"
+                  value={settings.scheduleTo}
+                  disabled={!settings.scheduleOn}
+                  onChange={(e) => e.target.value && patch({ scheduleTo: e.target.value })}
+                />
+              </label>
+            </div>
           </section>
 
           <section className="set-group">
