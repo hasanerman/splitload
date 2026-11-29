@@ -26,7 +26,13 @@ function blank(max: number) {
   };
 }
 
-function make(name: string, total: number, status: Item["status"], frac: number, perConn: number): Sim {
+function make(
+  name: string,
+  total: number,
+  status: Item["status"],
+  frac: number,
+  perConn: number,
+): Sim {
   const id = nextId++;
   const it: Sim = {
     id,
@@ -42,6 +48,7 @@ function make(name: string, total: number, status: Item["status"], frac: number,
     activeMs: 0,
     runStartedMs: null,
     finishedAt: null,
+    singleBps: 0,
     live: blank(8),
     perConn,
     rampIn: 2,
@@ -52,6 +59,7 @@ function make(name: string, total: number, status: Item["status"], frac: number,
   if (status === "paused" || status === "failed") it.activeMs = spent;
   if (status === "done") {
     it.activeMs = spent;
+    it.singleBps = perConn * 1.1;
     it.finishedAt = Math.round(Date.now() / 1000) - 900;
   }
   if (status === "downloading" || status === "paused") {
@@ -61,7 +69,10 @@ function make(name: string, total: number, status: Item["status"], frac: number,
     for (let i = 0; i < parts; i++) {
       const s = i * chunk;
       const e = Math.min(size, (i + 1) * chunk);
-      const p = Math.min(e, s + Math.round((e - s) * frac * (0.55 + Math.random() * 0.9)));
+      const p = Math.min(
+        e,
+        s + Math.round((e - s) * frac * (0.55 + Math.random() * 0.9)),
+      );
       it.live.segments.push([s, e, p]);
     }
     it.live.limit = 4;
@@ -97,7 +108,9 @@ function emit(it: Sim) {
 }
 
 function pump() {
-  let active = [...items.values()].filter((i) => i.status === "probing" || i.status === "downloading").length;
+  let active = [...items.values()].filter(
+    (i) => i.status === "probing" || i.status === "downloading",
+  ).length;
   for (const it of items.values()) {
     if (active >= MAX_ACTIVE) break;
     if (it.status !== "queued") continue;
@@ -127,6 +140,7 @@ function step(it: Sim, dt: number) {
     if (it.doneIn <= 0) {
       it.status = "done";
       settle(it);
+      it.singleBps = it.perConn;
       it.finishedAt = Math.round(Date.now() / 1000);
       it.path = `${DIR}\\${it.name}`;
       it.live.speed = 0;
@@ -140,7 +154,10 @@ function step(it: Sim, dt: number) {
   const segs = it.live.segments;
   let open = segs.filter(([, e, p]) => p < e);
   while (open.length < it.live.limit) {
-    const big = open.reduce<[number, number, number] | null>((a, s) => (!a || s[1] - s[2] > a[1] - a[2] ? s : a), null);
+    const big = open.reduce<[number, number, number] | null>(
+      (a, s) => (!a || s[1] - s[2] > a[1] - a[2] ? s : a),
+      null,
+    );
     if (!big || big[1] - big[2] < 8 * MB) break;
     const mid = big[2] + Math.floor((big[1] - big[2]) / 2);
     segs.push([mid, big[1], mid]);
@@ -151,7 +168,10 @@ function step(it: Sim, dt: number) {
   const working = open.slice(0, it.live.limit);
   let moved = 0;
   for (const s of working) {
-    const add = Math.min(s[1] - s[2], Math.round(it.perConn * dt * (0.75 + Math.random() * 0.5)));
+    const add = Math.min(
+      s[1] - s[2],
+      Math.round(it.perConn * dt * (0.75 + Math.random() * 0.5)),
+    );
     s[2] += add;
     moved += add;
   }
@@ -188,7 +208,12 @@ function start() {
     for (const it of items.values()) {
       const before = it.status;
       step(it, dt);
-      if (before === "probing" || before === "downloading" || before === "verifying") emit(it);
+      if (
+        before === "probing" ||
+        before === "downloading" ||
+        before === "verifying"
+      )
+        emit(it);
     }
   }, 250);
 }
@@ -206,6 +231,7 @@ let settings: Settings = {
   sortByType: false,
   language: "system",
   launchAtStartup: false,
+  showFinished: true,
   scheduleOn: false,
   scheduleFrom: "02:00",
   scheduleTo: "08:00",
@@ -213,7 +239,29 @@ let settings: Settings = {
 
 export const mockBridge: Bridge = {
   async checkUpdate() {
-    return null;
+    await new Promise((r) => setTimeout(r, 600));
+    return {
+      version: "0.2.0",
+      notes: [
+        "- settings redesigned as a single page",
+        "- signed auto updates from github releases",
+        "- download schedule window",
+        "- launch at startup",
+      ].join("\n"),
+      date: null,
+    };
+  },
+  async appVersion() {
+    return "0.1.0";
+  },
+  async quit() {
+    console.info("quit");
+  },
+  async openReleases() {
+    window.open(
+      "https://github.com/hasanerman/internet-download/releases",
+      "_blank",
+    );
   },
   async installUpdate() {},
   async openFolder(path) {
@@ -240,11 +288,21 @@ export const mockBridge: Bridge = {
     return { ...settings };
   },
   async setSettings(next) {
-    settings = { ...next, maxActive: Math.min(8, Math.max(1, next.maxActive)), connections: Math.min(32, Math.max(1, next.connections)) };
+    settings = {
+      ...next,
+      maxActive: Math.min(8, Math.max(1, next.maxActive)),
+      connections: Math.min(32, Math.max(1, next.connections)),
+    };
     return { ...settings };
   },
   async browserStatus() {
-    return { listening: true, registered: true, problem: null, extensionId: "midancigphgaoikfgcceibbijajfiahc", extensionSeen };
+    return {
+      listening: true,
+      registered: true,
+      problem: null,
+      extensionId: "midancigphgaoikfgcceibbijajfiahc",
+      extensionSeen,
+    };
   },
   async notify(title, body) {
     console.info("notify", title, body);
@@ -257,8 +315,15 @@ export const mockBridge: Bridge = {
     const ids: number[] = [];
     for (const url of req.urls) {
       const tail = url.split("/").filter(Boolean).pop() ?? "download";
-      const name = req.urls.length === 1 && req.name ? req.name : decodeURIComponent(tail);
-      const it = make(name, (40 + Math.random() * 900) * MB, "queued", 0, (2 + Math.random() * 6) * MB);
+      const name =
+        req.urls.length === 1 && req.name ? req.name : decodeURIComponent(tail);
+      const it = make(
+        name,
+        (40 + Math.random() * 900) * MB,
+        "queued",
+        0,
+        (2 + Math.random() * 6) * MB,
+      );
       it.url = url;
       it.dir = req.dir;
       it.live.maxConnections = req.connections ?? 8;

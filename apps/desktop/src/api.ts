@@ -1,3 +1,4 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { invoke } from "@tauri-apps/api/core";
@@ -34,6 +35,7 @@ export interface Item {
   activeMs: number;
   runStartedMs: number | null;
   finishedAt: number | null;
+  singleBps: number;
   live: Live;
 }
 
@@ -75,9 +77,16 @@ export interface Settings {
   sortByType: boolean;
   language: LangChoice;
   launchAtStartup: boolean;
+  showFinished: boolean;
   scheduleOn: boolean;
   scheduleFrom: string;
   scheduleTo: string;
+}
+
+export interface UpdateInfo {
+  version: string;
+  notes: string;
+  date: string | null;
 }
 
 export interface LinkStatus {
@@ -91,7 +100,10 @@ export interface LinkStatus {
 export interface Bridge {
   openRepo(): Promise<void>;
   openFolder(path: string): Promise<void>;
-  checkUpdate(): Promise<string | null>;
+  checkUpdate(): Promise<UpdateInfo | null>;
+  appVersion(): Promise<string>;
+  quit(): Promise<void>;
+  openReleases(): Promise<void>;
   installUpdate(): Promise<void>;
   setLanguage(lang: string): Promise<void>;
   browsers(): Promise<BrowserInfo[]>;
@@ -120,7 +132,7 @@ let pending: Update | null = null;
 const tauriBridge: Bridge = {
   checkUpdate: async () => {
     pending = await check();
-    return pending?.version ?? null;
+    return pending ? { version: pending.version, notes: pending.body ?? "", date: pending.date ?? null } : null;
   },
   installUpdate: async () => {
     if (!pending) return;
@@ -128,6 +140,9 @@ const tauriBridge: Bridge = {
     await relaunch();
   },
   openRepo: () => invoke("open_repo"),
+  appVersion: () => getVersion(),
+  quit: () => invoke("quit"),
+  openReleases: () => invoke("open_releases"),
   openFolder: (path) => invoke("open_folder", { path }),
   setLanguage: (lang) => invoke("set_language", { lang }),
   browsers: () => invoke("browsers"),

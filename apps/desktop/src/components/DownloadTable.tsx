@@ -2,7 +2,7 @@ import { useState } from "react";
 import { averageSpeed, elapsedMs, isActive, type Item } from "../api";
 import { bytes, duration, eta, host, nameOf, ratio, speed } from "../format";
 import { errorText, t } from "../i18n";
-import { CheckIcon, FolderIcon, OpenIcon, PauseIcon, PlayIcon, RemoveIcon, RetryIcon } from "./icons";
+import { CheckIcon, FolderIcon, InfoIcon, OpenIcon, PauseIcon, PlayIcon, RemoveIcon, RetryIcon } from "./icons";
 import { MiniBar } from "./Lanes";
 import { toneStyle } from "../colors";
 
@@ -19,6 +19,7 @@ type Actions = {
 type Props = Actions & {
   items: Item[];
   selectedId: number | null;
+  showFinished: boolean;
   onSelect: (id: number) => void;
 };
 
@@ -39,26 +40,18 @@ const matches: Record<Filter, (i: Item) => boolean> = {
   failed: (i) => i.status === "failed",
 };
 
-function statusText(item: Item): string {
-  if (item.status === "failed") return errorText(item.error);
-  if (item.status === "done") return `${t("doneIn")} ${duration(elapsedMs(item))}`;
-  return host(item.url);
+export type Saving = { took: number; single: number; singleMs: number; savedMs: number };
+
+export function saving(item: Item): Saving | null {
+  if (item.status !== "done" || !item.total || item.singleBps <= 0 || item.activeMs <= 0) return null;
+  const singleMs = (item.total / item.singleBps) * 1000;
+  const savedMs = singleMs - item.activeMs;
+  // birkac saniyelik fark gurultu, gostermeye degmez
+  if (savedMs < 2000) return null;
+  return { took: item.activeMs, single: item.singleBps, singleMs, savedMs };
 }
 
-function speedCell(item: Item, avg: number): string {
-  if (item.status === "downloading") return speed(item.live.speed);
-  if (item.status === "done" && avg > 0) return `${t("chartAvg")} ${speed(avg)}`;
-  return "—";
-}
-
-function leftCell(item: Item, avg: number): string {
-  if (!item.total || avg <= 1024 || item.status === "done" || item.status === "failed") return "—";
-  const text = eta((item.total - item.downloaded) / avg);
-  if (!text) return "—";
-  return isActive(item.status) ? text : `~${text}`;
-}
-
-function stateCell(item: Item): string {
+function stateText(item: Item): string {
   switch (item.status) {
     case "queued":
       return t("queued");
@@ -77,13 +70,71 @@ function stateCell(item: Item): string {
   }
 }
 
-function RowActions({ item, onPause, onResume, onRemove, onOpen, onReveal }: Actions & { item: Item }) {
+function metaText(item: Item, avg: number): string {
+  if (item.status === "failed") return errorText(item.error);
+  if (item.status === "done") return [bytes(item.total), duration(elapsedMs(item))].join(" · ");
+  const parts = [`${bytes(item.downloaded)} / ${bytes(item.total)}`];
+  if (item.status === "downloading") parts.push(speed(item.live.speed));
+  if (item.total && avg > 1024 && isActive(item.status)) {
+    const left = eta((item.total - item.downloaded) / avg);
+    if (left) parts.push(`${left} ${t("leftShort")}`);
+  }
+  if (parts.length === 1) parts.push(host(item.url));
+  return parts.join(" · ");
+}
+
+function SavedNote({ s }: { s: Saving }) {
+  return (
+    <div className="saved">
+      <p className="saved-head">
+        {t("savedLead")} <strong>{duration(s.savedMs)}</strong>
+      </p>
+      <dl className="saved-grid">
+        <div>
+          <dt>{t("savedSingle")}</dt>
+          <dd>
+            {speed(s.single)} · {duration(s.singleMs)}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("savedSplit")}</dt>
+          <dd>{duration(s.took)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function RowActions({
+  item,
+  info,
+  onInfo,
+  onPause,
+  onResume,
+  onRemove,
+  onOpen,
+  onReveal,
+}: Actions & { item: Item; info: boolean | null; onInfo: () => void }) {
   const stop = (fn: (id: number) => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
     fn(item.id);
   };
   return (
-    <div className="row-actions">
+    <div className="dl-actions">
+      {info !== null && (
+        <button
+          className="icon-btn"
+          aria-pressed={info}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInfo();
+          }}
+          aria-label={t("savedInfo")}
+          title={t("savedInfo")}
+        >
+          <InfoIcon />
+        </button>
+      )}
       {isActive(item.status) || item.status === "queued" ? (
         <button className="icon-btn" onClick={stop(onPause)} aria-label={t("pause")} title={t("pause")}>
           <PauseIcon />
@@ -111,85 +162,82 @@ function RowActions({ item, onPause, onResume, onRemove, onOpen, onReveal }: Act
   );
 }
 
-export function DownloadTable({ items, selectedId, onSelect, ...actions }: Props) {
+export function DownloadTable({ items, selectedId, showFinished, onSelect, ...actions }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [infoId, setInfoId] = useState<number | null>(null);
   const now = Date.now();
-  const shown = items.filter(matches[filter]);
+  const pool = showFinished ? items : items.filter((i) => i.status !== "done");
+  const shown = pool.filter(matches[filter]);
   const filters: [Filter, string][] = [
     ["all", t("filterAll")],
     ["active", t("filterActive")],
-    ["done", t("filterDone")],
+    ...(showFinished ? ([["done", t("filterDone")]] as [Filter, string][]) : []),
     ["failed", t("filterFailed")],
   ];
+  const totalSaved = items.reduce((sum, i) => sum + (saving(i)?.savedMs ?? 0), 0);
+
+  if (pool.length === 0) return null;
 
   return (
     <section className="list" aria-label={t("queueTitle")}>
-      <div className="chips">
-        {filters.map(([key, label]) => (
-          <button key={key} className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            {label}
-            <span className="chip-count">{items.filter(matches[key]).length}</span>
-          </button>
-        ))}
+      <div className="list-head">
+        <div className="chips">
+          {filters.map(([key, label]) => (
+            <button key={key} className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label}
+              <span className="chip-count">{pool.filter(matches[key]).length}</span>
+            </button>
+          ))}
+        </div>
+        {totalSaved >= 60_000 && (
+          <span className="list-saved" title={t("savedTotalHint")}>
+            {t("savedTotal")} {duration(totalSaved)}
+          </span>
+        )}
       </div>
 
-      <table className="table">
-        <thead>
-          <tr>
-            <th className="col-file">{t("colFile")}</th>
-            <th className="num">{t("colSize")}</th>
-            <th className="col-progress">{t("colProgress")}</th>
-            <th className="num">{t("colSpeed")}</th>
-            <th className="num">{t("colTime")}</th>
-            <th className="num">{t("colLeft")}</th>
-            <th aria-hidden="true" />
-          </tr>
-        </thead>
-        <tbody>
-          {shown.length === 0 && (
-            <tr className="table-empty">
-              <td colSpan={7}>{t("emptyList")}</td>
-            </tr>
-          )}
-          {shown.map((item) => {
-            const avg = averageSpeed(item, now);
-            const ms = elapsedMs(item, now);
-            const progress = item.status === "done" ? 1 : ratio(item.downloaded, item.total);
-            return (
-              <tr
-                key={item.id}
-                data-tone={tone[item.status]}
-                style={toneStyle(item)}
-                aria-selected={item.id === selectedId}
-                tabIndex={0}
-                onClick={() => onSelect(item.id)}
-                onKeyDown={(e) => e.key === "Enter" && onSelect(item.id)}
-              >
-                <td className="col-file">
-                  <span className="cell-name" title={nameOf(item)}>
-                    {item.status === "done" && <CheckIcon size={14} />}
-                    {nameOf(item)}
-                  </span>
-                  <span className="cell-meta" title={item.url}>
-                    {statusText(item)}
-                  </span>
-                </td>
-                <td className="num">{bytes(item.total)}</td>
-                <td className="col-progress">
-                  <MiniBar value={progress} tone={tone[item.status]} />
-                  <span className="cell-state">{stateCell(item)}</span>
-                </td>
-                <td className="num">{speedCell(item, avg)}</td>
-                <td className="num">{ms > 0 ? duration(ms) : "—"}</td>
-                <td className="num">{leftCell(item, avg)}</td>
-                <td>
-                  <RowActions item={item} {...actions} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <ul className="dl-list">
+        {shown.length === 0 && <li className="dl-empty">{t("emptyList")}</li>}
+        {shown.map((item) => {
+          const avg = averageSpeed(item, now);
+          const progress = item.status === "done" ? 1 : ratio(item.downloaded, item.total);
+          const s = saving(item);
+          const infoOpen = infoId === item.id;
+          return (
+            <li
+              key={item.id}
+              className="dl"
+              data-tone={tone[item.status]}
+              style={toneStyle(item)}
+              aria-selected={item.id === selectedId}
+              tabIndex={0}
+              onClick={() => onSelect(item.id)}
+              onKeyDown={(e) => e.key === "Enter" && onSelect(item.id)}
+            >
+              <div className="dl-top">
+                <span className="dl-name" title={nameOf(item)}>
+                  {item.status === "done" && <CheckIcon size={14} />}
+                  {nameOf(item)}
+                </span>
+                <RowActions
+                  item={item}
+                  info={s ? infoOpen : null}
+                  onInfo={() => setInfoId(infoOpen ? null : item.id)}
+                  {...actions}
+                />
+              </div>
+              {item.status !== "done" && <MiniBar value={progress} tone={tone[item.status]} />}
+              <div className="dl-meta">
+                <span className="dl-sub" title={item.url}>
+                  {metaText(item, avg)}
+                </span>
+                <span className="dl-state">{stateText(item)}</span>
+              </div>
+              {s && infoOpen && <SavedNote s={s} />}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

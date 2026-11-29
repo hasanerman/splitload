@@ -4,8 +4,12 @@ import { AddDialog } from "./components/AddDialog";
 import { BrowserCard } from "./components/BrowserCard";
 import { DownloadTable } from "./components/DownloadTable";
 import { Hero } from "./components/Hero";
-import { GitHubIcon, Mark, PlusIcon } from "./components/icons";
-import { SettingsSheet } from "./components/SettingsSheet";
+import { Mark, PlusIcon, SlidersIcon } from "./components/icons";
+import {
+  SettingsPage,
+  type Row,
+  type UpdateState,
+} from "./components/SettingsPage";
 import type { Sample } from "./components/SpeedChart";
 import { nameOf, speed } from "./format";
 import { errorText, setLang, t } from "./i18n";
@@ -23,11 +27,13 @@ const DEFAULT_SETTINGS: Settings = {
   sortByType: false,
   language: "system",
   launchAtStartup: false,
+  showFinished: true,
   scheduleOn: false,
   scheduleFrom: "02:00",
   scheduleTo: "08:00",
 };
 
+const ONBOARD_KEY = "splitload.onboarded";
 const URL_RE = /https?:\/\/[^\s"<>]+/g;
 const THROTTLE_MEMORY_MS = 6000;
 const SAMPLE_EVERY_MS = 1000;
@@ -49,15 +55,34 @@ function linksIn(text: string): string[] {
 
 function typing(target: EventTarget | null) {
   const el = target as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+  return (
+    !!el &&
+    (el.tagName === "INPUT" ||
+      el.tagName === "TEXTAREA" ||
+      el.isContentEditable)
+  );
 }
 
 export default function App() {
   const [items, setItems] = useState<Map<number, Item>>(new Map());
-  const [dialog, setDialog] = useState<{ open: boolean; links: string[] }>({ open: false, links: [] });
+  const [dialog, setDialog] = useState<{ open: boolean; links: string[] }>({
+    open: false,
+    links: [],
+  });
   const [defaultDir, setDefaultDir] = useState("");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [view, setView] = useState<{
+    page: "main" | "settings";
+    focus: Row | null;
+  }>({ page: "main", focus: null });
+  const [version, setVersion] = useState("");
+  const [onboarded, setOnboarded] = useState(
+    () => !!localStorage.getItem(ONBOARD_KEY),
+  );
+  const finishOnboarding = () => {
+    localStorage.setItem(ONBOARD_KEY, "1");
+    setOnboarded(true);
+  };
   const throttleSeen = useRef(new Map<number, { count: number; at: number }>());
   const lastStatus = useRef(new Map<number, Item["status"]>());
   const history = useRef(new Map<number, Sample[]>());
@@ -77,14 +102,22 @@ export default function App() {
     }
     const seen = throttleSeen.current.get(item.id);
     if (!seen || item.live.throttles > seen.count) {
-      throttleSeen.current.set(item.id, { count: item.live.throttles, at: seen ? Date.now() : 0 });
+      throttleSeen.current.set(item.id, {
+        count: item.live.throttles,
+        at: seen ? Date.now() : 0,
+      });
     }
     const before = lastStatus.current.get(item.id);
     lastStatus.current.set(item.id, item.status);
     if (before && before !== item.status) {
       const s = settingsRef.current;
-      if (item.status === "done" && s.notifyDone) bridge.notify(t("notifyDoneTitle"), nameOf(item));
-      if (item.status === "failed" && s.notifyFailed) bridge.notify(t("notifyFailedTitle"), `${nameOf(item)} · ${errorText(item.error)}`);
+      if (item.status === "done" && s.notifyDone)
+        bridge.notify(t("notifyDoneTitle"), nameOf(item));
+      if (item.status === "failed" && s.notifyFailed)
+        bridge.notify(
+          t("notifyFailedTitle"),
+          `${nameOf(item)} · ${errorText(item.error)}`,
+        );
     }
     setItems((prev) => new Map(prev).set(item.id, item));
   }, []);
@@ -104,7 +137,12 @@ export default function App() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: light)");
     const apply = () => {
-      const theme = settings.theme === "system" ? (media.matches ? "light" : "dark") : settings.theme;
+      const theme =
+        settings.theme === "system"
+          ? media.matches
+            ? "light"
+            : "dark"
+          : settings.theme;
       document.documentElement.dataset.theme = theme;
     };
     apply();
@@ -112,11 +150,31 @@ export default function App() {
     return () => media.removeEventListener("change", apply);
   }, [settings.theme]);
 
-  const [update, setUpdate] = useState<{ version: string; busy: boolean } | null>(null);
-  useEffect(() => {
-    // acilista bi kere bak yeter, hata olursa sessiz gec
-    bridge.checkUpdate().then((v) => v && setUpdate({ version: v, busy: false })).catch(() => {});
+  const [update, setUpdate] = useState<UpdateState>({
+    phase: "idle",
+    info: null,
+  });
+  const checkUpdate = useCallback((quiet: boolean) => {
+    setUpdate((u) => ({ ...u, phase: "checking" }));
+    bridge
+      .checkUpdate()
+      .then((info) => setUpdate({ phase: info ? "ready" : "current", info }))
+      // acilistaki sessiz kontrolde hata gostermeye gerek yok
+      .catch(() => setUpdate({ phase: quiet ? "idle" : "error", info: null }));
   }, []);
+  const installUpdate = useCallback(() => {
+    setUpdate((u) => ({ ...u, phase: "installing" }));
+    bridge
+      .installUpdate()
+      .catch(() => setUpdate((u) => ({ ...u, phase: "error" })));
+  }, []);
+  useEffect(() => {
+    checkUpdate(true);
+    bridge
+      .appVersion()
+      .then(setVersion)
+      .catch(() => {});
+  }, [checkUpdate]);
 
   const [, setUiLang] = useState("");
   useEffect(() => {
@@ -151,7 +209,10 @@ export default function App() {
     };
   }, [upsert]);
 
-  const openAdd = useCallback((links: string[] = []) => setDialog({ open: true, links }), []);
+  const openAdd = useCallback(
+    (links: string[] = []) => setDialog({ open: true, links }),
+    [],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -172,7 +233,9 @@ export default function App() {
     const onDrop = (e: DragEvent) => {
       e.preventDefault();
       const dt = e.dataTransfer;
-      const links = linksIn(`${dt?.getData("text/uri-list") ?? ""}\n${dt?.getData("text/plain") ?? ""}`);
+      const links = linksIn(
+        `${dt?.getData("text/uri-list") ?? ""}\n${dt?.getData("text/plain") ?? ""}`,
+      );
       if (links.length) openAdd(links);
     };
     window.addEventListener("keydown", onKey);
@@ -189,17 +252,28 @@ export default function App() {
 
   const all = useMemo(() => [...items.values()], [items]);
   const fastest = useMemo(
-    () => all.filter((i) => isActive(i.status)).sort((a, b) => b.live.speed - a.live.speed || a.id - b.id)[0] ?? null,
+    () =>
+      all
+        .filter((i) => isActive(i.status))
+        .sort((a, b) => b.live.speed - a.live.speed || a.id - b.id)[0] ?? null,
     [all],
   );
-  const hero = (selectedId != null ? items.get(selectedId) : undefined) ?? fastest;
+  const hero =
+    (selectedId != null ? items.get(selectedId) : undefined) ?? fastest;
   const sorted = useMemo(
-    () => [...all].sort((a, b) => order[a.status] - order[b.status] || b.addedAt - a.addedAt),
+    () =>
+      [...all].sort(
+        (a, b) => order[a.status] - order[b.status] || b.addedAt - a.addedAt,
+      ),
     [all],
   );
-  const totalSpeed = all.reduce((a, i) => a + (isActive(i.status) ? i.live.speed : 0), 0);
+  const totalSpeed = all.reduce(
+    (a, i) => a + (isActive(i.status) ? i.live.speed : 0),
+    0,
+  );
   const seen = hero ? throttleSeen.current.get(hero.id) : undefined;
-  const throttledRecently = !!seen && seen.at > 0 && Date.now() - seen.at < THROTTLE_MEMORY_MS;
+  const throttledRecently =
+    !!seen && seen.at > 0 && Date.now() - seen.at < THROTTLE_MEMORY_MS;
 
   const act = {
     onPause: (id: number) => bridge.pause(id),
@@ -212,66 +286,113 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="brand" onClick={() => setSettingsOpen(true)} aria-label={t("settings")} title={t("settings")}>
+        <button
+          className="brand"
+          onClick={() => setView({ page: "main", focus: null })}
+        >
           <Mark /> splitload
         </button>
-        <span className="topbar-speed">{totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}</span>
-        {update && (
+        <span className="topbar-speed">
+          {totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}
+        </span>
+        {update.phase === "ready" && view.page === "main" && (
           <button
             className="btn btn--quiet update-pill"
-            disabled={update.busy}
-            onClick={() => {
-              setUpdate({ ...update, busy: true });
-              bridge.installUpdate().catch(() => setUpdate({ ...update, busy: false }));
-            }}
+            onClick={() => setView({ page: "settings", focus: "updates" })}
           >
-            {update.busy ? t("updating") : `${t("updateTo")} ${update.version}`}
+            {t("updateTo")} {update.info?.version}
           </button>
         )}
         <button className="btn btn--primary" onClick={() => openAdd()}>
           <PlusIcon /> {t("addLink")}
         </button>
+        <button
+          className="icon-btn"
+          aria-pressed={view.page === "settings"}
+          onClick={() =>
+            setView((v) => ({
+              page: v.page === "settings" ? "main" : "settings",
+              focus: null,
+            }))
+          }
+          aria-label={t("settings")}
+          title={t("settings")}
+        >
+          <SlidersIcon />
+        </button>
       </header>
 
-      <main className="stage">
-        <Hero
-          item={hero}
-          samples={hero ? (history.current.get(hero.id) ?? []) : []}
-          throttledRecently={throttledRecently}
-          anyItems={all.length > 0}
-          onAdd={() => openAdd()}
-          {...act}
+      {view.page === "settings" ? (
+        <SettingsPage
+          settings={settings}
+          defaultDir={defaultDir}
+          version={version}
+          update={update}
+          focus={view.focus}
+          onBack={() => setView({ page: "main", focus: null })}
+          onChange={saveSettings}
+          onCheckUpdate={() => checkUpdate(false)}
+          onInstallUpdate={installUpdate}
         />
-
-        <BrowserCard />
-
-        {sorted.length > 0 && (
-          <DownloadTable
-            items={sorted}
-            selectedId={hero?.id ?? null}
-            onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))}
+      ) : (
+        <main className="stage">
+          <Hero
+            item={hero}
+            samples={hero ? (history.current.get(hero.id) ?? []) : []}
+            throttledRecently={throttledRecently}
+            anyItems={all.length > 0}
+            onAdd={() => openAdd()}
             {...act}
           />
-        )}
-      </main>
+
+          {onboarded ? (
+            <BrowserCard />
+          ) : (
+            <section className="connect connect--ask">
+              <div className="connect-text">
+                <h2 className="connect-title">{t("obTitle")}</h2>
+                <p className="connect-body">{t("obBody")}</p>
+              </div>
+              <div className="connect-actions">
+                <button
+                  className="btn btn--primary"
+                  onClick={() => {
+                    saveSettings({
+                      ...settings,
+                      launchAtStartup: true,
+                      closeToTray: true,
+                    });
+                    finishOnboarding();
+                  }}
+                >
+                  {t("obYes")}
+                </button>
+                <button className="btn btn--quiet" onClick={finishOnboarding}>
+                  {t("obNo")}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {sorted.length > 0 && (
+            <DownloadTable
+              items={sorted}
+              selectedId={hero?.id ?? null}
+              showFinished={settings.showFinished}
+              onSelect={(id) =>
+                setSelectedId((cur) => (cur === id ? null : id))
+              }
+              {...act}
+            />
+          )}
+        </main>
+      )}
 
       <AddDialog
         open={dialog.open}
         initial={dialog.links}
         defaultDir={defaultDir}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
-      />
-
-      <button className="repo-link" onClick={() => bridge.openRepo()} aria-label="GitHub" title="GitHub">
-        <GitHubIcon />
-      </button>
-
-      <SettingsSheet
-        open={settingsOpen}
-        settings={settings}
-        defaultDir={defaultDir}
-        onOpenChange={setSettingsOpen}
-        onChange={saveSettings}
       />
     </div>
   );

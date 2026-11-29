@@ -1,7 +1,22 @@
 import { averageSpeed, elapsedMs, isActive, type Item } from "../api";
-import { bytes, duration, eta, nameOf, ratio, speed, speedParts } from "../format";
+import {
+  bytes,
+  duration,
+  eta,
+  nameOf,
+  ratio,
+  speed,
+  speedParts,
+} from "../format";
 import { errorText, t } from "../i18n";
-import { FolderIcon, OpenIcon, PauseIcon, PlayIcon, PlusIcon, RetryIcon } from "./icons";
+import {
+  FolderIcon,
+  OpenIcon,
+  PauseIcon,
+  PlayIcon,
+  RetryIcon,
+  DropIcon,
+} from "./icons";
 import { Lanes } from "./Lanes";
 import { SpeedChart, type Sample } from "./SpeedChart";
 import { Valves } from "./Valves";
@@ -38,21 +53,32 @@ function eyebrow(item: Item): string {
   }
 }
 
-export function Hero({ item, samples, throttledRecently, anyItems, onAdd, onPause, onResume, onReveal, onOpen }: Props) {
+export function Hero({
+  item,
+  samples,
+  throttledRecently,
+  anyItems,
+  onAdd,
+  onPause,
+  onResume,
+  onReveal,
+  onOpen,
+}: Props) {
   if (!item) {
     return (
-      <section className="hero hero--idle">
-        <h1 className="idle-title">{anyItems ? t("calmTitle") : t("idleTitle")}</h1>
-        <p className="idle-body">{anyItems ? t("calmBody") : t("idleBody")}</p>
-        <div className="idle-actions">
-          <button className="btn btn--primary" onClick={onAdd}>
-            <PlusIcon /> {t("addLink")}
-          </button>
-          <span className="kbd-hint">
-            <kbd>Ctrl</kbd> <kbd>V</kbd>
-          </span>
-        </div>
-      </section>
+      <button className="drop" onClick={onAdd}>
+        <span className="drop-icon">
+          <DropIcon />
+        </span>
+        <span className="drop-text">
+          <span className="drop-title">{t("idleTitle")}</span>
+          {anyItems && <span className="drop-sub">{t("calmTitle")}</span>}
+        </span>
+        <span className="kbd-hint">
+          <kbd>Ctrl</kbd>
+          <kbd>V</kbd>
+        </span>
+      </button>
     );
   }
 
@@ -61,19 +87,35 @@ export function Hero({ item, samples, throttledRecently, anyItems, onAdd, onPaus
   const avg = averageSpeed(item);
   const ms = elapsedMs(item);
   const shown = speedParts(active ? live.speed : avg);
-  const left = active && item.total && avg > 1024 ? eta((item.total - item.downloaded) / avg) : "";
-  const pct = Math.round((item.status === "done" ? 1 : ratio(item.downloaded, item.total)) * 100);
+  const left =
+    active && item.total && avg > 1024
+      ? eta((item.total - item.downloaded) / avg)
+      : "";
+  const pct = Math.round(
+    (item.status === "done" ? 1 : ratio(item.downloaded, item.total)) * 100,
+  );
   const segments: [number, number, number][] =
-    live.segments.length > 0 ? live.segments : item.total ? [[0, item.total, item.status === "done" ? item.total : item.downloaded]] : [];
-  const note = item.status === "failed"
-    ? { tone: "snag", text: errorText(item.error) }
-    : throttledRecently
-      ? { tone: "caution", text: t("throttled") }
-      : active && !live.resumable && item.status === "downloading"
-        ? { tone: "silt", text: t("noRange") }
-        : live.resumed && active
-          ? { tone: "silt", text: t("resumed") }
-          : null;
+    live.segments.length > 0
+      ? live.segments
+      : item.total
+        ? [
+            [
+              0,
+              item.total,
+              item.status === "done" ? item.total : item.downloaded,
+            ],
+          ]
+        : [];
+  const note =
+    item.status === "failed"
+      ? { tone: "snag", text: errorText(item.error) }
+      : throttledRecently
+        ? { tone: "caution", text: t("throttled") }
+        : active && !live.resumable && item.status === "downloading"
+          ? { tone: "silt", text: t("noRange") }
+          : live.resumed && active
+            ? { tone: "silt", text: t("resumed") }
+            : null;
 
   return (
     <section className="hero" aria-label={nameOf(item)} style={toneStyle(item)}>
@@ -91,7 +133,8 @@ export function Hero({ item, samples, throttledRecently, anyItems, onAdd, onPaus
           {!active && ` · ${t("average").toLowerCase()}`}
         </span>
         <span className="hero-progress">
-          {bytes(item.status === "done" ? item.total : item.downloaded)} / {bytes(item.total)} · {pct}%
+          {bytes(item.status === "done" ? item.total : item.downloaded)} /{" "}
+          {bytes(item.total)} · {pct}%
         </span>
       </div>
 
@@ -112,10 +155,18 @@ export function Hero({ item, samples, throttledRecently, anyItems, onAdd, onPaus
 
       <Lanes segments={segments} total={item.total} />
 
-      {(active || samples.length > 1) && <SpeedChart samples={samples} average={avg} />}
+      {(active || samples.length > 1) && (
+        <SpeedChart samples={samples} average={avg} />
+      )}
 
       <footer className="hero-foot">
-        {active && <Valves open={live.connections} limit={live.limit} max={live.maxConnections} />}
+        {active && (
+          <Valves
+            open={live.connections}
+            limit={live.limit}
+            max={live.maxConnections}
+          />
+        )}
         {note && (
           <span className="hero-note" data-tone={note.tone} aria-live="polite">
             {note.text}
@@ -130,15 +181,24 @@ export function Hero({ item, samples, throttledRecently, anyItems, onAdd, onPaus
               <PauseIcon /> {t("pause")}
             </button>
           ) : item.status === "paused" ? (
-            <button className="btn btn--primary" onClick={() => onResume(item.id)}>
+            <button
+              className="btn btn--primary"
+              onClick={() => onResume(item.id)}
+            >
               <PlayIcon /> {t("resume")}
             </button>
           ) : item.status === "failed" ? (
-            <button className="btn btn--primary" onClick={() => onResume(item.id)}>
+            <button
+              className="btn btn--primary"
+              onClick={() => onResume(item.id)}
+            >
               <RetryIcon /> {t("retry")}
             </button>
           ) : (
-            <button className="btn btn--primary" onClick={() => onOpen(item.id)}>
+            <button
+              className="btn btn--primary"
+              onClick={() => onOpen(item.id)}
+            >
               <OpenIcon /> {t("openFile")}
             </button>
           )}

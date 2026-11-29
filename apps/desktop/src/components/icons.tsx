@@ -89,3 +89,36 @@ export function Mark({ size = 18 }: P) {
     </svg>
   );
 }
+
+export const BackIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M10 3.5L5.5 8l4.5 4.5" />
+  </Svg>
+);
+
+export const ChevronIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4.5 6.5L8 10l3.5-3.5" />
+  </Svg>
+);
+
+export const SlidersIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6" />
+    <circle cx="10" cy="5" r="1.5" />
+    <circle cx="6" cy="11" r="1.5" />
+  </Svg>
+);
+
+export const InfoIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M8 7.25v3.5M8 5.1v.05" />
+  </Svg>
+);
+
+export const DropIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" />
+  </Svg>
+);
