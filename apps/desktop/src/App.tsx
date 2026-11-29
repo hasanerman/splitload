@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { bridge, isActive, type Item } from "./api";
+import { bridge, isActive, type Item, type Settings } from "./api";
 import { AddDialog } from "./components/AddDialog";
 import { Hero } from "./components/Hero";
-import { Mark, PlusIcon } from "./components/icons";
+import { GearIcon, Mark, PlusIcon } from "./components/icons";
 import { Row } from "./components/Row";
-import { speed } from "./format";
-import { t } from "./i18n";
+import { SettingsSheet } from "./components/SettingsSheet";
+import { nameOf, speed } from "./format";
+import { errorText, t } from "./i18n";
+
+const DEFAULT_SETTINGS: Settings = {
+  downloadDir: null,
+  maxActive: 3,
+  connections: 8,
+  speedLimit: 0,
+  notifyDone: true,
+  notifyFailed: true,
+  theme: "system",
+  acceptBrowser: true,
+};
 
 const URL_RE = /https?:\/\/[^\s"<>]+/g;
 const THROTTLE_MEMORY_MS = 6000;
@@ -33,20 +45,60 @@ export default function App() {
   const [items, setItems] = useState<Map<number, Item>>(new Map());
   const [dialog, setDialog] = useState<{ open: boolean; links: string[] }>({ open: false, links: [] });
   const [defaultDir, setDefaultDir] = useState("");
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const throttleSeen = useRef(new Map<number, { count: number; at: number }>());
+  const lastStatus = useRef(new Map<number, Item["status"]>());
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const upsert = useCallback((item: Item) => {
     const seen = throttleSeen.current.get(item.id);
     if (!seen || item.live.throttles > seen.count) {
       throttleSeen.current.set(item.id, { count: item.live.throttles, at: seen ? Date.now() : 0 });
     }
+    const before = lastStatus.current.get(item.id);
+    lastStatus.current.set(item.id, item.status);
+    if (before && before !== item.status) {
+      const s = settingsRef.current;
+      if (item.status === "done" && s.notifyDone) bridge.notify(t("notifyDoneTitle"), nameOf(item));
+      if (item.status === "failed" && s.notifyFailed) bridge.notify(t("notifyFailedTitle"), `${nameOf(item)} · ${errorText(item.error)}`);
+    }
     setItems((prev) => new Map(prev).set(item.id, item));
   }, []);
+
+  const saveSettings = useCallback((next: Settings) => {
+    setSettings(next);
+    bridge
+      .setSettings(next)
+      .then((saved) => {
+        setSettings(saved);
+        return bridge.defaultDir();
+      })
+      .then(setDefaultDir)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const apply = () => {
+      const theme = settings.theme === "system" ? (media.matches ? "light" : "dark") : settings.theme;
+      document.documentElement.dataset.theme = theme;
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [settings.theme]);
 
   useEffect(() => {
     let alive = true;
     const offs: (() => void)[] = [];
-    bridge.list().then((list) => alive && setItems(new Map(list.map((i) => [i.id, i]))));
+    bridge.getSettings().then((s) => alive && setSettings(s));
+    bridge.list().then((list) => {
+      if (!alive) return;
+      list.forEach((i) => lastStatus.current.set(i.id, i.status));
+      setItems(new Map(list.map((i) => [i.id, i])));
+    });
     bridge.defaultDir().then((d) => alive && setDefaultDir(d));
     bridge.onItem(upsert).then((off) => offs.push(off));
     bridge
@@ -128,6 +180,9 @@ export default function App() {
           <Mark /> akış
         </span>
         <span className="topbar-speed">{totalSpeed > 0 ? `${speed(totalSpeed)} ${t("total")}` : ""}</span>
+        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t("settings")} title={t("settings")}>
+          <GearIcon />
+        </button>
         <button className="btn btn--primary" onClick={() => openAdd()}>
           <PlusIcon /> {t("addLink")}
         </button>
@@ -162,6 +217,14 @@ export default function App() {
         initial={dialog.links}
         defaultDir={defaultDir}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
+      />
+
+      <SettingsSheet
+        open={settingsOpen}
+        settings={settings}
+        defaultDir={defaultDir}
+        onOpenChange={setSettingsOpen}
+        onChange={saveSettings}
       />
     </div>
   );
