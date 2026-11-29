@@ -62,6 +62,22 @@ browser extension -> splitload-host (native messaging, stdio) -> named pipe -> s
 
 the extension id is fixed by the key in `extension/manifest.json`. there is no open local port; the pipe only takes local clients of the same user. if the app is closed the host starts it.
 
+## release
+
+```
+cd apps/desktop
+npm run release
+```
+
+builds the native host, copies it in as a tauri sidecar, packages the extension and builds the installer. the first run lets tauri fetch its installer tools.
+
+## store
+
+- `npm run package:extension` writes `dist/store/splitload-chrome-<v>.zip` (chrome, edge) and `splitload-firefox-<v>.zip`
+- `npm run store:images` renders screenshots and promo tiles into `docs/store/` (needs `npm run dev` running)
+- listing texts, permission notes and steps: `docs/store/LISTING.md`
+- privacy policy: `PRIVACY.md`
+
 ## test
 
 ```
