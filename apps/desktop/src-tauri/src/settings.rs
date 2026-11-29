@@ -15,6 +15,35 @@ pub struct Settings {
     pub accept_browser: bool,
     pub close_to_tray: bool,
     pub sort_by_type: bool,
+    pub language: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lang {
+    En = 0,
+    Tr = 1,
+    Ru = 2,
+}
+
+impl Lang {
+    pub fn from_code(code: &str) -> Self {
+        let code = code.to_lowercase();
+        if code.starts_with("tr") {
+            Self::Tr
+        } else if code.starts_with("ru") {
+            Self::Ru
+        } else {
+            Self::En
+        }
+    }
+
+    pub fn from_u8(v: u8) -> Self {
+        match v {
+            1 => Self::Tr,
+            2 => Self::Ru,
+            _ => Self::En,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -30,6 +59,7 @@ impl Default for Settings {
             accept_browser: true,
             close_to_tray: true,
             sort_by_type: false,
+            language: "system".into(),
         }
     }
 }
@@ -38,6 +68,9 @@ impl Settings {
     pub fn sanitized(mut self) -> Self {
         self.max_active = self.max_active.clamp(1, 8);
         self.connections = self.connections.clamp(1, 32);
+        if !matches!(self.language.as_str(), "system" | "tr" | "en" | "ru") {
+            self.language = "system".into();
+        }
         if !matches!(self.theme.as_str(), "system" | "dark" | "light") {
             self.theme = "system".into();
         }

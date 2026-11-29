@@ -9,7 +9,7 @@ use splitload_engine::{
 use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
 
-use crate::settings::{Settings, SettingsStore};
+use crate::settings::{Lang, Settings, SettingsStore};
 use crate::store::Store;
 use crate::view::{self, ItemView, Live, Record, Status};
 
@@ -56,7 +56,7 @@ pub struct Downloads {
     settings_store: SettingsStore,
     settings: Mutex<Settings>,
     limit: SpeedLimit,
-    turkish: std::sync::atomic::AtomicBool,
+    lang: std::sync::atomic::AtomicU8,
     inner: Mutex<Inner>,
 }
 
@@ -84,7 +84,7 @@ impl Downloads {
             settings_store,
             settings: Mutex::new(settings),
             limit,
-            turkish: std::sync::atomic::AtomicBool::new(false),
+            lang: std::sync::atomic::AtomicU8::new(Lang::En as u8),
             inner: Mutex::new(Inner { entries, next_id }),
         }))
     }
@@ -237,17 +237,17 @@ impl Downloads {
         self.pump();
     }
 
-    pub fn set_language(&self, turkish: bool) {
-        self.turkish
-            .store(turkish, std::sync::atomic::Ordering::Relaxed);
+    pub fn set_language(&self, lang: Lang) {
+        self.lang
+            .store(lang as u8, std::sync::atomic::Ordering::Relaxed);
     }
 
     fn maybe_sort(&self, path: PathBuf) -> PathBuf {
         if !self.settings().sort_by_type {
             return path;
         }
-        let turkish = self.turkish.load(std::sync::atomic::Ordering::Relaxed);
-        sort_into(&path, turkish).unwrap_or(path)
+        let lang = Lang::from_u8(self.lang.load(std::sync::atomic::Ordering::Relaxed));
+        sort_into(&path, lang).unwrap_or(path)
     }
 
     pub fn settings(&self) -> Settings {
@@ -478,30 +478,36 @@ fn header_map(pairs: &[(String, String)]) -> HeaderMap {
     map
 }
 
-fn category(name: &str, turkish: bool) -> Option<&'static str> {
+fn category(name: &str, lang: Lang) -> Option<&'static str> {
     let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
-    let (en, tr) = match ext.as_str() {
-        "mp4" | "mkv" | "avi" | "mov" | "webm" | "m4v" | "wmv" | "flv" => ("Video", "Video"),
-        "mp3" | "flac" | "wav" | "m4a" | "aac" | "ogg" | "opus" => ("Music", "Müzik"),
+    let (en, tr, ru) = match ext.as_str() {
+        "mp4" | "mkv" | "avi" | "mov" | "webm" | "m4v" | "wmv" | "flv" => {
+            ("Video", "Video", "Видео")
+        }
+        "mp3" | "flac" | "wav" | "m4a" | "aac" | "ogg" | "opus" => ("Music", "Müzik", "Музыка"),
         "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "xz" | "bz2" | "zst" | "iso" => {
-            ("Archives", "Arşivler")
+            ("Archives", "Arşivler", "Архивы")
         }
         "exe" | "msi" | "msix" | "dmg" | "pkg" | "deb" | "rpm" | "appimage" | "apk" => {
-            ("Programs", "Programlar")
+            ("Programs", "Programlar", "Программы")
         }
         "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "txt" | "epub" | "csv"
-        | "odt" | "md" => ("Documents", "Belgeler"),
+        | "odt" | "md" => ("Documents", "Belgeler", "Документы"),
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "svg" | "heic" | "avif" => {
-            ("Pictures", "Resimler")
+            ("Pictures", "Resimler", "Изображения")
         }
         _ => return None,
     };
-    Some(if turkish { tr } else { en })
+    Some(match lang {
+        Lang::Tr => tr,
+        Lang::Ru => ru,
+        Lang::En => en,
+    })
 }
 
-fn sort_into(path: &Path, turkish: bool) -> Option<PathBuf> {
+fn sort_into(path: &Path, lang: Lang) -> Option<PathBuf> {
     let name = path.file_name()?.to_str()?;
-    let dir = path.parent()?.join(category(name, turkish)?);
+    let dir = path.parent()?.join(category(name, lang)?);
     std::fs::create_dir_all(&dir).ok()?;
     let (stem, ext) = match name.rsplit_once('.') {
         Some((s, e)) => (s.to_string(), format!(".{e}")),
@@ -534,9 +540,10 @@ mod tests {
 
     #[test]
     fn category_by_extension() {
-        assert_eq!(category("ubuntu.ISO", true), Some("Arşivler"));
-        assert_eq!(category("film.mkv", false), Some("Video"));
-        assert_eq!(category("README", true), None);
+        assert_eq!(category("ubuntu.ISO", Lang::Tr), Some("Arşivler"));
+        assert_eq!(category("song.mp3", Lang::Ru), Some("Музыка"));
+        assert_eq!(category("film.mkv", Lang::En), Some("Video"));
+        assert_eq!(category("README", Lang::Tr), None);
     }
 
     #[test]
@@ -546,7 +553,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("Belgeler")).unwrap();
         std::fs::write(dir.join("Belgeler").join("a.pdf"), b"old").unwrap();
         std::fs::write(dir.join("a.pdf"), b"new").unwrap();
-        let moved = sort_into(&dir.join("a.pdf"), true).unwrap();
+        let moved = sort_into(&dir.join("a.pdf"), Lang::Tr).unwrap();
         assert_eq!(moved, dir.join("Belgeler").join("a (1).pdf"));
         assert_eq!(std::fs::read(&moved).unwrap(), b"new");
         let _ = std::fs::remove_dir_all(&dir);

@@ -2,17 +2,19 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
+use crate::settings::Lang;
+
 pub struct Tray {
     show: MenuItem<Wry>,
     quit: MenuItem<Wry>,
 }
 
 impl Tray {
-    pub fn relabel(&self, turkish: bool) {
-        let (show, quit) = if turkish {
-            ("Splitload'u aç", "Çıkış")
-        } else {
-            ("Show Splitload", "Quit")
+    pub fn relabel(&self, lang: Lang) {
+        let (show, quit) = match lang {
+            Lang::Tr => ("Splitload'u aç", "Çıkış"),
+            Lang::Ru => ("Открыть Splitload", "Выход"),
+            Lang::En => ("Show Splitload", "Quit"),
         };
         let _ = self.show.set_text(show);
         let _ = self.quit.set_text(quit);
