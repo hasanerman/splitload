@@ -1,0 +1,15 @@
+[package]
+name = "akis-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "akis"
+path = "src/main.rs"
+
+[dependencies]
+akis-engine = { path = "../engine" }
+tokio.workspace = true
+clap.workspace = true
+indicatif.workspace = true
