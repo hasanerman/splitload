@@ -11,10 +11,11 @@
   --silt: #858585;
   --silt-faint: #575757;
 
-  --ember: #f25a1d;
-  --ember-dim: rgba(242, 90, 29, 0.38);
-  --ember-wash: rgba(242, 90, 29, 0.12);
-  --on-ember: #1a0802;
+  --tone-s: 78%;
+  --tone-l: 56%;
+  --tone: hsl(130 var(--tone-s) var(--tone-l));
+  --done: hsl(130 62% 52%);
+  --paused: #5b8fd9;
   --caution: #f2c94c;
   --caution-wash: rgba(242, 201, 76, 0.12);
   --snag: #ef4444;
@@ -22,7 +23,7 @@
 
   --rim: rgba(255, 255, 255, 0.07);
   --rim-strong: rgba(255, 255, 255, 0.13);
-  --rim-focus: rgba(242, 90, 29, 0.6);
+  --rim-focus: rgba(255, 255, 255, 0.45);
   --veil: rgba(0, 0, 0, 0.66);
   --lift: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 48px rgba(0, 0, 0, 0.5);
 
@@ -68,10 +69,10 @@
   --silt: #707070;
   --silt-faint: #a8a8a8;
 
-  --ember: #e2470e;
-  --ember-dim: rgba(226, 71, 14, 0.35);
-  --ember-wash: rgba(226, 71, 14, 0.09);
-  --on-ember: #ffffff;
+  --tone-s: 76%;
+  --tone-l: 40%;
+  --done: hsl(130 60% 34%);
+  --paused: #2f6fc4;
   --caution: #946c00;
   --caution-wash: rgba(148, 108, 0, 0.1);
   --snag: #c62828;
@@ -79,7 +80,7 @@
 
   --rim: rgba(0, 0, 0, 0.09);
   --rim-strong: rgba(0, 0, 0, 0.16);
-  --rim-focus: rgba(226, 71, 14, 0.5);
+  --rim-focus: rgba(0, 0, 0, 0.4);
   --veil: rgba(0, 0, 0, 0.32);
   --lift: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04), 0 24px 48px rgba(0, 0, 0, 0.14);
 

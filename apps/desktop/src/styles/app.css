@@ -45,6 +45,14 @@ button {
 
 .brand {
   display: inline-flex;
+  margin-left: calc(var(--s2) * -1);
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--foam);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
   align-items: center;
   gap: var(--s2);
   font-size: var(--t-h4);
@@ -107,12 +115,12 @@ button {
 
 .btn--primary {
   border-color: transparent;
-  background: var(--ember);
-  color: var(--on-ember);
+  background: var(--foam);
+  color: var(--bed);
 }
 
 .btn--primary:hover {
-  background: var(--ember);
+  background: var(--foam-soft);
   filter: brightness(1.08);
 }
 
@@ -212,7 +220,7 @@ kbd {
   margin-left: auto;
   font: 400 var(--t-body) var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--ember);
+  color: var(--tone);
 }
 
 .hero-eta {
@@ -274,13 +282,9 @@ kbd {
 }
 
 .lanes {
-  --tone: var(--ember);
+  
   display: grid;
   gap: var(--s2);
-}
-
-.lanes[data-tone="caution"] {
-  --tone: var(--caution);
 }
 
 .map {
@@ -322,7 +326,7 @@ kbd {
   position: absolute;
   inset: 0;
   width: 30%;
-  background: var(--ember-dim);
+  background: color-mix(in srgb, var(--tone) 38%, transparent);
   animation: drift 1.4s var(--ease-out) infinite;
 }
 
@@ -379,11 +383,11 @@ kbd {
 }
 
 .valve.is-ready {
-  background: var(--ember-dim);
+  background: color-mix(in srgb, var(--tone) 38%, transparent);
 }
 
 .valve.is-open {
-  background: var(--ember);
+  background: var(--tone);
 }
 
 .valve-label {
@@ -468,12 +472,13 @@ kbd {
 }
 
 .chart-area {
-  fill: var(--ember-wash);
+  fill: var(--tone);
+  fill-opacity: 0.14;
 }
 
 .chart-line {
   fill: none;
-  stroke: var(--ember);
+  stroke: var(--tone);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -496,7 +501,7 @@ kbd {
 }
 
 .chart-dot {
-  fill: var(--ember);
+  fill: var(--tone);
   stroke: var(--bed-raised);
   stroke-width: 2;
 }
@@ -531,9 +536,9 @@ kbd {
   gap: var(--s6);
   flex-wrap: wrap;
   padding: var(--s4) var(--s5);
-  border: 1px solid var(--ember-dim);
+  border: 1px solid var(--rim-strong);
   border-radius: var(--r-lg);
-  background: var(--ember-wash);
+  background: var(--bed-raised);
 }
 
 .connect-text {
@@ -584,7 +589,7 @@ kbd {
 .connect-done {
   margin: 0;
   font-weight: 500;
-  color: var(--ember);
+  color: var(--done);
 }
 
 .list {
@@ -690,8 +695,8 @@ kbd {
 }
 
 .table tbody tr[aria-selected="true"] {
-  background: var(--ember-wash);
-  box-shadow: inset 2px 0 0 var(--ember);
+  background: var(--rim);
+  box-shadow: inset 2px 0 0 var(--tone);
 }
 
 .table-empty td {
@@ -729,7 +734,7 @@ tr[data-tone="snag"] .cell-meta {
 }
 
 tr[data-tone="settled"] .cell-name svg {
-  color: var(--ember);
+  color: var(--done);
 }
 
 .col-progress {
@@ -749,8 +754,8 @@ tr[data-tone="settled"] .cell-name svg {
   color: var(--silt);
 }
 
-tr[data-tone="ember"] .cell-state {
-  color: var(--ember);
+tr[data-tone="live"] .cell-state {
+  color: var(--tone);
 }
 
 tr[data-tone="snag"] .cell-state {
@@ -758,7 +763,7 @@ tr[data-tone="snag"] .cell-state {
 }
 
 .mini {
-  --tone: var(--ember);
+  
   height: 4px;
   border-radius: 2px;
   background: var(--channel);
@@ -767,16 +772,6 @@ tr[data-tone="snag"] .cell-state {
 
 .mini-fill {
   background: var(--tone);
-}
-
-tr[data-tone="faint"] .mini,
-tr[data-tone="silt"] .mini,
-tr[data-tone="settled"] .mini {
-  --tone: var(--silt-faint);
-}
-
-tr[data-tone="snag"] .mini {
-  --tone: var(--snag);
 }
 
 .row-actions {
@@ -1031,7 +1026,7 @@ tr[aria-selected="true"] .row-actions {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--ember);
+  accent-color: var(--foam);
 }
 
 .segmented {
@@ -1088,7 +1083,7 @@ tr[aria-selected="true"] .row-actions {
 }
 
 .link-status[data-ok="true"] {
-  color: var(--ember);
+  color: var(--done);
 }
 
 .link-status i {
@@ -1160,4 +1155,50 @@ tr[aria-selected="true"] .row-actions {
 
 .check--hint input {
   margin-top: 2px;
+}
+
+@property --tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3ac46b;
+}
+
+.hero,
+.table tbody tr {
+  transition: --tone 700ms linear;
+}
+
+.brand:hover {
+  background: var(--rim);
+}
+
+.repo-link {
+  position: fixed;
+  left: var(--s4);
+  bottom: var(--s4);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rim);
+  border-radius: 50%;
+  background: var(--bed-raised);
+  color: var(--silt);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.repo-link:hover {
+  color: var(--foam);
+}
+
+.repo-link:active {
+  transform: scale(0.94);
+}
+
+.stage {
+  padding-bottom: 72px;
 }

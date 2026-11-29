@@ -4,6 +4,7 @@ import { bytes, duration, eta, host, nameOf, ratio, speed } from "../format";
 import { errorText, t } from "../i18n";
 import { CheckIcon, FolderIcon, OpenIcon, PauseIcon, PlayIcon, RemoveIcon, RetryIcon } from "./icons";
 import { MiniBar } from "./Lanes";
+import { toneStyle } from "../colors";
 
 type Filter = "all" | "active" | "done" | "failed";
 
@@ -22,9 +23,9 @@ type Props = Actions & {
 };
 
 const tone: Record<Item["status"], string> = {
-  downloading: "ember",
-  probing: "ember",
-  verifying: "ember",
+  downloading: "live",
+  probing: "live",
+  verifying: "live",
   queued: "faint",
   paused: "silt",
   done: "settled",
@@ -158,6 +159,7 @@ export function DownloadTable({ items, selectedId, onSelect, ...actions }: Props
               <tr
                 key={item.id}
                 data-tone={tone[item.status]}
+                style={toneStyle(item)}
                 aria-selected={item.id === selectedId}
                 tabIndex={0}
                 onClick={() => onSelect(item.id)}

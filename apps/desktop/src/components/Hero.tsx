@@ -5,6 +5,7 @@ import { FolderIcon, OpenIcon, PauseIcon, PlayIcon, PlusIcon, RetryIcon } from "
 import { Lanes } from "./Lanes";
 import { SpeedChart, type Sample } from "./SpeedChart";
 import { Valves } from "./Valves";
+import { toneStyle } from "../colors";
 
 type Props = {
   item: Item | null;
@@ -75,7 +76,7 @@ export function Hero({ item, samples, throttledRecently, anyItems, onAdd, onPaus
           : null;
 
   return (
-    <section className="hero" aria-label={nameOf(item)}>
+    <section className="hero" aria-label={nameOf(item)} style={toneStyle(item)}>
       <header className="hero-head">
         <span className="eyebrow">{eyebrow(item)}</span>
         <span className="hero-name" title={item.url}>
