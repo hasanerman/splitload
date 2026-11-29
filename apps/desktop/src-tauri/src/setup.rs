@@ -40,7 +40,7 @@ const KNOWN: &[Known] = &[
     Known {
         id: "brave",
         name: "Brave",
-        page: "brave://extensions",
+        page: "chrome://extensions",
         paths: &[
             r"%ProgramFiles%\BraveSoftware\Brave-Browser\Application\brave.exe",
             r"%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe",
@@ -122,16 +122,31 @@ fn clean(p: PathBuf) -> PathBuf {
     }
 }
 
-pub fn open_setup(app: &AppHandle, id: &str) -> Result<String, String> {
+#[derive(Serialize)]
+pub struct SetupInfo {
+    pub folder: String,
+    pub page: String,
+}
+
+pub fn open_setup(app: &AppHandle, id: &str) -> Result<SetupInfo, String> {
     let known = KNOWN.iter().find(|k| k.id == id).ok_or("unknown browser")?;
     let exe = locate(known).ok_or("browser not installed")?;
     let dir = extension_dir(app).ok_or("extension folder missing")?;
+    // tarayici zaten aciksa yeni pencere acmazsa sayfa arkada kaliyo
     Command::new(exe)
+        .arg("--new-window")
         .arg(known.page)
         .spawn()
         .map_err(|e| e.to_string())?;
     app.opener()
         .reveal_item_in_dir(dir.join("manifest.json"))
         .map_err(|e| e.to_string())?;
-    Ok(dir.to_string_lossy().into_owned())
+    Ok(SetupInfo {
+        folder: dir.to_string_lossy().into_owned(),
+        page: if known.id == "brave" {
+            "brave://extensions".into()
+        } else {
+            known.page.into()
+        },
+    })
 }

@@ -109,7 +109,7 @@ export interface Bridge {
   installUpdate(): Promise<void>;
   setLanguage(lang: string): Promise<void>;
   browsers(): Promise<BrowserInfo[]>;
-  openExtensionSetup(id: string): Promise<string>;
+  openExtensionSetup(id: string): Promise<{ folder: string; page: string }>;
   getSettings(): Promise<Settings>;
   setSettings(s: Settings): Promise<Settings>;
   browserStatus(): Promise<LinkStatus>;
