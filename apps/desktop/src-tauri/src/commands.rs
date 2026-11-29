@@ -69,8 +69,30 @@ pub async fn get_settings(dl: Dl<'_>) -> Result<Settings, String> {
 }
 
 #[tauri::command]
-pub async fn set_settings(dl: Dl<'_>, settings: Settings) -> Result<Settings, String> {
-    dl.set_settings(settings)
+pub async fn set_settings(
+    app: AppHandle,
+    dl: Dl<'_>,
+    settings: Settings,
+) -> Result<Settings, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let saved = dl.set_settings(settings)?;
+    let auto = app.autolaunch();
+    if auto.is_enabled().unwrap_or(false) != saved.launch_at_startup {
+        let r = if saved.launch_at_startup {
+            auto.enable()
+        } else {
+            auto.disable()
+        };
+        r.map_err(|e| e.to_string())?;
+    }
+    Ok(saved)
+}
+
+#[tauri::command]
+pub async fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
+    app.opener()
+        .open_path(path, None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 const REPO_URL: &str = "https://github.com/hasanerman/internet-download";

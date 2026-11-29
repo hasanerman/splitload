@@ -15,6 +15,8 @@ use tauri::Manager;
 
 use downloads::Downloads;
 
+const HIDDEN: &str = "--hidden";
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -29,6 +31,10 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![HIDDEN]),
+        ))
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let dl = Downloads::new(app.handle().clone(), dir.clone())?;
@@ -37,7 +43,19 @@ fn main() {
             app.manage(link);
             app.manage(tray::build(app.handle())?);
             let starter = dl.clone();
-            tauri::async_runtime::spawn(async move { starter.pump() });
+            tauri::async_runtime::spawn(async move {
+                // zamanlayici icin dakikada bi kuyruga bak
+                let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+                loop {
+                    tick.tick().await;
+                    starter.pump();
+                }
+            });
+            if std::env::args().any(|a| a == HIDDEN)
+                && let Some(w) = app.get_webview_window("main")
+            {
+                let _ = w.hide();
+            }
             app.manage(dl);
             Ok(())
         })
@@ -53,6 +71,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::list,
+            commands::open_folder,
             commands::add,
             commands::pause,
             commands::resume,
