@@ -3,3 +3,4 @@
 *.splitload-part.json
 *.splitload-part.json.tmp
 /dist
+/apps/desktop/src-tauri/binaries
