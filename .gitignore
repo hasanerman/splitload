@@ -2,3 +2,4 @@
 *.splitload-part
 *.splitload-part.json
 *.splitload-part.json.tmp
+/dist
