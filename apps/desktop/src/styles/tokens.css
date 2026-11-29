@@ -55,8 +55,8 @@
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
+:root[data-theme="light"] {
+  & {
     --bed: #f3f5f5;
     --bed-raised: #ffffff;
     --bed-high: #ffffff;
