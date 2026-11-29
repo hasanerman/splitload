@@ -56,6 +56,7 @@ pub struct Downloads {
     settings_store: SettingsStore,
     settings: Mutex<Settings>,
     limit: SpeedLimit,
+    turkish: std::sync::atomic::AtomicBool,
     inner: Mutex<Inner>,
 }
 
@@ -83,6 +84,7 @@ impl Downloads {
             settings_store,
             settings: Mutex::new(settings),
             limit,
+            turkish: std::sync::atomic::AtomicBool::new(false),
             inner: Mutex::new(Inner { entries, next_id }),
         }))
     }
@@ -235,6 +237,19 @@ impl Downloads {
         self.pump();
     }
 
+    pub fn set_language(&self, turkish: bool) {
+        self.turkish
+            .store(turkish, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn maybe_sort(&self, path: PathBuf) -> PathBuf {
+        if !self.settings().sort_by_type {
+            return path;
+        }
+        let turkish = self.turkish.load(std::sync::atomic::Ordering::Relaxed);
+        sort_into(&path, turkish).unwrap_or(path)
+    }
+
     pub fn settings(&self) -> Settings {
         self.settings.lock().unwrap().clone()
     }
@@ -381,6 +396,7 @@ impl Downloads {
     }
 
     fn finish(self: &Arc<Self>, id: u64, result: Result<PathBuf, EngineError>) {
+        let result = result.map(|p| self.maybe_sort(p));
         let view = {
             let mut inner = self.inner.lock().unwrap();
             let Some(e) = inner.entries.iter_mut().find(|e| e.rec.id == id) else {
@@ -462,6 +478,42 @@ fn header_map(pairs: &[(String, String)]) -> HeaderMap {
     map
 }
 
+fn category(name: &str, turkish: bool) -> Option<&'static str> {
+    let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
+    let (en, tr) = match ext.as_str() {
+        "mp4" | "mkv" | "avi" | "mov" | "webm" | "m4v" | "wmv" | "flv" => ("Video", "Video"),
+        "mp3" | "flac" | "wav" | "m4a" | "aac" | "ogg" | "opus" => ("Music", "Müzik"),
+        "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "xz" | "bz2" | "zst" | "iso" => {
+            ("Archives", "Arşivler")
+        }
+        "exe" | "msi" | "msix" | "dmg" | "pkg" | "deb" | "rpm" | "appimage" | "apk" => {
+            ("Programs", "Programlar")
+        }
+        "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "txt" | "epub" | "csv"
+        | "odt" | "md" => ("Documents", "Belgeler"),
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "svg" | "heic" | "avif" => {
+            ("Pictures", "Resimler")
+        }
+        _ => return None,
+    };
+    Some(if turkish { tr } else { en })
+}
+
+fn sort_into(path: &Path, turkish: bool) -> Option<PathBuf> {
+    let name = path.file_name()?.to_str()?;
+    let dir = path.parent()?.join(category(name, turkish)?);
+    std::fs::create_dir_all(&dir).ok()?;
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((s, e)) => (s.to_string(), format!(".{e}")),
+        None => (name.to_string(), String::new()),
+    };
+    let target = std::iter::once(dir.join(name))
+        .chain((1..).map(|n| dir.join(format!("{stem} ({n}){ext}"))))
+        .find(|p| !p.exists())?;
+    std::fs::rename(path, &target).ok()?;
+    Some(target)
+}
+
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -474,4 +526,29 @@ fn now() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn category_by_extension() {
+        assert_eq!(category("ubuntu.ISO", true), Some("Arşivler"));
+        assert_eq!(category("film.mkv", false), Some("Video"));
+        assert_eq!(category("README", true), None);
+    }
+
+    #[test]
+    fn sort_moves_and_avoids_clobbering() {
+        let dir = std::env::temp_dir().join(format!("splitload-sort-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Belgeler")).unwrap();
+        std::fs::write(dir.join("Belgeler").join("a.pdf"), b"old").unwrap();
+        std::fs::write(dir.join("a.pdf"), b"new").unwrap();
+        let moved = sort_into(&dir.join("a.pdf"), true).unwrap();
+        assert_eq!(moved, dir.join("Belgeler").join("a (1).pdf"));
+        assert_eq!(std::fs::read(&moved).unwrap(), b"new");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -13,6 +13,8 @@ pub struct Settings {
     pub notify_failed: bool,
     pub theme: String,
     pub accept_browser: bool,
+    pub close_to_tray: bool,
+    pub sort_by_type: bool,
 }
 
 impl Default for Settings {
@@ -26,6 +28,8 @@ impl Default for Settings {
             notify_failed: true,
             theme: "system".into(),
             accept_browser: true,
+            close_to_tray: true,
+            sort_by_type: false,
         }
     }
 }

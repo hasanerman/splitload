@@ -6,6 +6,7 @@ mod downloads;
 mod settings;
 mod setup;
 mod store;
+mod tray;
 mod view;
 
 use std::sync::Arc;
@@ -32,10 +33,21 @@ fn main() {
             let link = Arc::new(browser::Link::default());
             browser::start(dl.clone(), link.clone(), &dir);
             app.manage(link);
+            app.manage(tray::build(app.handle())?);
             let starter = dl.clone();
             tauri::async_runtime::spawn(async move { starter.pump() });
             app.manage(dl);
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // kapatinca indirmeler dursun istemiyoz, tepsiye sakla
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let dl = window.state::<Arc<Downloads>>();
+                if dl.settings().close_to_tray {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::list,
@@ -50,6 +62,7 @@ fn main() {
             commands::set_settings,
             commands::browser_status,
             commands::browsers,
+            commands::set_language,
             commands::open_extension_setup,
         ])
         .run(tauri::generate_context!())

@@ -74,6 +74,18 @@ pub async fn set_settings(dl: Dl<'_>, settings: Settings) -> Result<Settings, St
 }
 
 #[tauri::command]
+pub async fn set_language(
+    dl: Dl<'_>,
+    tray: State<'_, crate::tray::Tray>,
+    lang: String,
+) -> Result<(), String> {
+    let turkish = lang.to_lowercase().starts_with("tr");
+    dl.set_language(turkish);
+    tray.relabel(turkish);
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn browsers() -> Result<Vec<BrowserInfo>, String> {
     Ok(setup::browsers())
 }
