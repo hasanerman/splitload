@@ -1,4 +1,4 @@
-# akis
+# splitload
 
 fast, resumable, multi-connection download manager. rust engine, tauri desktop app (in progress).
 
@@ -13,12 +13,12 @@ crates/
       plan.rs     segment map, claiming and work stealing
       ramp.rs     adaptive connection count (slow start, back off on 429)
       probe.rs    first request: size, range support, validator, file name
-      journal.rs  crash-safe resume state (<file>.akis-part.json)
+      journal.rs  crash-safe resume state (<file>.splitload-part.json)
       storage.rs  preallocated file, positional writes, fsync
       limiter.rs  global speed limit (token bucket)
       naming.rs   content-disposition, windows-safe file names
     tests/        integration tests against a local throttled http server
-  cli/      `akis` command line, used to exercise the engine
+  cli/      `splitload` command line, used to exercise the engine
   bridge/   local pipe protocol between the app and the native host
   host/     native messaging host, started by the browser, forwards to the app
 extension/  chrome / edge extension (manifest v3)
@@ -34,8 +34,8 @@ docs/
 ## try it
 
 ```
-cargo run --release -p akis-cli -- <url> -d ./downloads -n 8
-cargo run --release -p akis-cli -- <url> --limit 2M --sha256 <hex>
+cargo run --release -p splitload-cli -- <url> -d ./downloads -n 8
+cargo run --release -p splitload-cli -- <url> --limit 2M --sha256 <hex>
 ```
 
 ctrl+c pauses. running the same command again resumes.
@@ -53,11 +53,11 @@ npm run tauri dev
 ## browser extension
 
 ```
-browser extension -> akis-host (native messaging, stdio) -> named pipe -> akis app
+browser extension -> splitload-host (native messaging, stdio) -> named pipe -> splitload app
 ```
 
-1. build once: `cargo build -p akis-host -p akis-desktop` (host must sit next to the app binary)
-2. start the app once, it registers `app.akis.host` for chrome, edge, chromium and brave
+1. build once: `cargo build -p splitload-host -p splitload-desktop` (host must sit next to the app binary)
+2. start the app once, it registers `app.splitload.host` for chrome, edge, chromium and brave
 3. open `chrome://extensions`, turn on developer mode, load unpacked, pick `extension/`
 
 the extension id is fixed by the key in `extension/manifest.json`. there is no open local port; the pipe only takes local clients of the same user. if the app is closed the host starts it.

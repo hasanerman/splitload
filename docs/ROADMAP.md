@@ -48,21 +48,21 @@
 - [x] settings: folder, parallel downloads, connections, global live speed limit, theme
 - [ ] tray, schedule (start at night, shutdown when done)
 - [ ] keyboard first, accessible
-- [ ] ship akis-host inside the installer (tauri externalBin sidecar)
+- [ ] ship splitload-host inside the installer (tauri externalBin sidecar)
 - [ ] auto update via github releases
 
 ## next: browser extension
 
 - [x] manifest v3 extension for chrome and edge
 - [x] native messaging host (no local http port to attack), starts the app when closed
-- [x] capture downloads with cookies, referrer and user agent; right click "download with akis"
+- [x] capture downloads with cookies, referrer and user agent; right click "download with splitload"
 - [ ] firefox build (background scripts, gecko id, allowed_extensions manifest)
 - [ ] post / form downloads (the browser re-requests them, we can not replay the body yet)
 - [ ] media sniffer for page videos
 
 ## idm gaps we fix
 
-| idm | akis |
+| idm | splitload |
 |---|---|
 | windows only, closed source, paid, license nags | open source, windows / mac / linux |
 | fixed connection count, can get you rate limited | adaptive connection count |
@@ -78,7 +78,7 @@
 
 - **429 / ip bans:** mitigated by ramp, needs per-host memory
 - **http/2:** many connections to one host may be multiplexed into one tcp connection, so no speed gain. if a host speaks h2, force separate http/1.1 connections or accept the limit
-- **antivirus scanning the .akis-part file:** can lock it and break rename, so retry rename with backoff
+- **antivirus scanning the .splitload-part file:** can lock it and break rename, so retry rename with backoff
 - **network drives / fat32:** no sparse files, 4 gb limit on fat32, check before preallocating
 - **sleep / hibernate:** connections die silently, read timeout + resume covers it
 - **signed urls bound to ip or cookie:** must forward the browser's cookies, user agent and referer exactly
