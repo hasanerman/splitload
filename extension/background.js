@@ -1,4 +1,4 @@
-const HOST = "app.akis.host";
+const HOST = "app.splitload.host";
 const MIN_BYTES = 1024 * 1024;
 let capture = true;
 
@@ -12,7 +12,7 @@ chrome.storage.onChanged.addListener((changes) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: "akis-download",
+    id: "splitload-download",
     title: chrome.i18n.getMessage("menuDownload"),
     contexts: ["link", "video", "audio", "image"],
   });

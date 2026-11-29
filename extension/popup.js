@@ -17,7 +17,7 @@ function show(state, text) {
 }
 
 chrome.runtime
-  .sendNativeMessage("app.akis.host", { type: "ping" })
+  .sendNativeMessage("app.splitload.host", { type: "ping" })
   .then((reply) => {
     if (reply && reply.ok) show("ok", msg("statusOk"));
     else show("idle", msg("statusClosed"));

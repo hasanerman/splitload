@@ -1,10 +1,10 @@
 {
-  "name": { "message": "Akış indirme yöneticisi" },
-  "description": { "message": "İndirmeleri daha hızlı ve devam ettirilebilir olsun diye Akış masaüstü uygulamasına gönderir." },
-  "menuDownload": { "message": "Akış ile indir" },
+  "name": { "message": "Splitload indirme yöneticisi" },
+  "description": { "message": "İndirmeleri daha hızlı ve devam ettirilebilir olsun diye Splitload masaüstü uygulamasına gönderir." },
+  "menuDownload": { "message": "Splitload ile indir" },
   "captureLabel": { "message": "Tarayıcı indirmelerini devral" },
-  "captureHint": { "message": "1 MB altındaki dosyalar tarayıcıda kalır. Herhangi bir linke sağ tıklayıp Akışa gönderebilirsin." },
-  "statusOk": { "message": "Akış bağlı" },
-  "statusClosed": { "message": "Akış kapalı. Bir sonraki indirmede kendisi açılır." },
-  "statusMissing": { "message": "Akış ile bağlantı yok. Kendini kaydetmesi için Akış uygulamasını bir kez aç." }
+  "captureHint": { "message": "1 MB altındaki dosyalar tarayıcıda kalır. Herhangi bir linke sağ tıklayıp Splitload'a gönderebilirsin." },
+  "statusOk": { "message": "Splitload bağlı" },
+  "statusClosed": { "message": "Splitload kapalı. Bir sonraki indirmede kendisi açılır." },
+  "statusMissing": { "message": "Splitload ile bağlantı yok. Kendini kaydetmesi için Splitload uygulamasını bir kez aç." }
 }

@@ -1,10 +1,10 @@
 {
-  "name": { "message": "Akis download manager" },
-  "description": { "message": "Sends your downloads to the Akis desktop app for faster, resumable downloads." },
-  "menuDownload": { "message": "Download with Akis" },
+  "name": { "message": "Splitload download manager" },
+  "description": { "message": "Sends your downloads to the Splitload desktop app for faster, resumable downloads." },
+  "menuDownload": { "message": "Download with Splitload" },
   "captureLabel": { "message": "Take over browser downloads" },
-  "captureHint": { "message": "Files under 1 MB stay in the browser. Right click any link to send it to Akis." },
-  "statusOk": { "message": "Connected to Akis" },
-  "statusClosed": { "message": "Akis is closed. It starts on its own with the next download." },
-  "statusMissing": { "message": "No link to Akis. Open the Akis app once so it can register itself." }
+  "captureHint": { "message": "Files under 1 MB stay in the browser. Right click any link to send it to Splitload." },
+  "statusOk": { "message": "Connected to Splitload" },
+  "statusClosed": { "message": "Splitload is closed. It starts on its own with the next download." },
+  "statusMissing": { "message": "No link to Splitload. Open the Splitload app once so it can register itself." }
 }
