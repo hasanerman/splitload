@@ -1,23 +1,23 @@
 [package]
-name = "akis-desktop"
+name = "splitload-desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "akis-desktop"
+name = "splitload-desktop"
 path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-akis-engine = { path = "../../../crates/engine" }
+splitload-engine = { path = "../../../crates/engine" }
 tauri = { version = "2.11.1", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-notification = "2"
-akis-bridge = { path = "../../../crates/bridge" }
+splitload-bridge = { path = "../../../crates/bridge" }
 tokio.workspace = true
 tokio-util.workspace = true
 serde.workspace = true

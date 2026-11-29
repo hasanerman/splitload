@@ -43,5 +43,5 @@ fn main() {
             commands::browser_status,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running akis");
+        .expect("error while running splitload");
 }

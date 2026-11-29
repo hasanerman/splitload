@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use akis_engine::{
+use serde::Deserialize;
+use splitload_engine::{
     Engine, EngineError, Handle, HeaderMap, HeaderName, HeaderValue, Job, Options, SpeedLimit,
 };
-use serde::Deserialize;
 use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
 
@@ -13,8 +13,8 @@ use crate::settings::{Settings, SettingsStore};
 use crate::store::Store;
 use crate::view::{self, ItemView, Live, Record, Status};
 
-pub const ITEM_EVENT: &str = "akis://item";
-pub const REMOVED_EVENT: &str = "akis://removed";
+pub const ITEM_EVENT: &str = "splitload://item";
+pub const REMOVED_EVENT: &str = "splitload://removed";
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -211,7 +211,7 @@ impl Downloads {
             (_, Status::Done) => {}
             _ => {
                 if let Some(name) = &entry.rec.name {
-                    let part = Path::new(&entry.rec.dir).join(format!("{name}.akis-part"));
+                    let part = Path::new(&entry.rec.dir).join(format!("{name}.splitload-part"));
                     doomed.push(PathBuf::from(format!("{}.json", part.display())));
                     doomed.push(part);
                 }

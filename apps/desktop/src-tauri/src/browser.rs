@@ -2,17 +2,17 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use akis_bridge::{HOST_NAME, Request, Response};
 use serde::Serialize;
+use splitload_bridge::{HOST_NAME, Request, Response};
 
 use crate::downloads::Downloads;
 
 pub const EXTENSION_ID: &str = "midancigphgaoikfgcceibbijajfiahc";
 
 #[cfg(windows)]
-const HOST_EXE: &str = "akis-host.exe";
+const HOST_EXE: &str = "splitload-host.exe";
 #[cfg(not(windows))]
-const HOST_EXE: &str = "akis-host";
+const HOST_EXE: &str = "splitload-host";
 
 #[derive(Default)]
 pub struct Link {
@@ -68,7 +68,7 @@ pub fn start(dl: Arc<Downloads>, link: Arc<Link>, data_dir: &Path) {
                 }
             }
         };
-        if let Err(e) = akis_bridge::serve(handler).await {
+        if let Err(e) = splitload_bridge::serve(handler).await {
             link.listening.store(false, Ordering::SeqCst);
             link.fail(format!("bridge: {e}"));
         }
@@ -83,7 +83,7 @@ fn register(data_dir: &Path) -> Result<(), String> {
     }
     let manifest = serde_json::json!({
         "name": HOST_NAME,
-        "description": "Akis download manager",
+        "description": "Splitload download manager",
         "path": host,
         "type": "stdio",
         "allowed_origins": [format!("chrome-extension://{EXTENSION_ID}/")],
