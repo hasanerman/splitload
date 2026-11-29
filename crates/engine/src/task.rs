@@ -73,6 +73,9 @@ pub struct Progress {
     pub downloaded: u64,
     pub speed: f64,
     pub connections: usize,
+    pub limit: usize,
+    pub max_connections: usize,
+    pub throttles: u64,
     pub resumable: bool,
     pub resumed: bool,
     pub segments: Vec<[u64; 3]>,
@@ -87,6 +90,9 @@ impl Progress {
             downloaded: 0,
             speed: 0.0,
             connections: 0,
+            limit: 0,
+            max_connections: 0,
+            throttles: 0,
             resumable: false,
             resumed: false,
             segments: Vec::new(),
@@ -231,11 +237,17 @@ async fn download(
         max_retries: opts.max_retries,
     });
 
+    let workers = if info.ranged {
+        opts.connections.max(1)
+    } else {
+        1
+    };
     tx.send_modify(|p| {
         p.phase = Phase::Downloading;
         p.file_name = Some(name.clone());
         p.total = info.size;
         p.resumable = info.ranged;
+        p.max_connections = workers;
         p.resumed = resumed;
     });
 
@@ -248,11 +260,6 @@ async fn download(
         stop.clone(),
     ));
 
-    let workers = if info.ranged {
-        opts.connections.max(1)
-    } else {
-        1
-    };
     let result = supervise(&ctx, workers, &cancel, &work).await;
 
     stop.cancel();
@@ -421,6 +428,8 @@ async fn report(
             p.downloaded = downloaded;
             p.speed = speed;
             p.connections = ctx.active.load(Ordering::SeqCst);
+            p.limit = ctx.limit.load(Ordering::SeqCst);
+            p.throttles = ctx.throttles.load(Ordering::SeqCst);
             p.segments = segments;
         });
 
