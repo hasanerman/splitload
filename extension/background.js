@@ -10,6 +10,13 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.capture) capture = changes.capture.newValue;
 });
 
+function hello() {
+  chrome.runtime.sendNativeMessage(HOST, { type: "ping" }).catch(() => {});
+}
+
+chrome.runtime.onStartup.addListener(hello);
+chrome.runtime.onInstalled.addListener(hello);
+
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "splitload-download",
