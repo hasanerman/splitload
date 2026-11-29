@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::browser::{Link, LinkStatus};
 use crate::downloads::{AddRequest, Downloads};
+use crate::settings::Settings;
 use crate::view::ItemView;
 
 type Dl<'a> = State<'a, Arc<Downloads>>;
@@ -56,9 +58,21 @@ pub async fn reveal(app: AppHandle, dl: Dl<'_>, id: u64) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn default_dir(app: AppHandle) -> Result<String, String> {
-    app.path()
-        .download_dir()
-        .map(|p| p.to_string_lossy().into_owned())
-        .map_err(|e| e.to_string())
+pub async fn default_dir(dl: Dl<'_>) -> Result<String, String> {
+    dl.download_dir()
+}
+
+#[tauri::command]
+pub async fn get_settings(dl: Dl<'_>) -> Result<Settings, String> {
+    Ok(dl.settings())
+}
+
+#[tauri::command]
+pub async fn set_settings(dl: Dl<'_>, settings: Settings) -> Result<Settings, String> {
+    dl.set_settings(settings)
+}
+
+#[tauri::command]
+pub async fn browser_status(link: State<'_, Arc<Link>>) -> Result<LinkStatus, String> {
+    Ok(link.status())
 }
