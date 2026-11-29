@@ -1,4 +1,4 @@
 /target
-*.akis-part
-*.akis-part.json
-*.akis-part.json.tmp
+*.splitload-part
+*.splitload-part.json
+*.splitload-part.json.tmp

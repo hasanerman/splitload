@@ -1,15 +1,15 @@
 [package]
-name = "akis-host"
+name = "splitload-host"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "akis-host"
+name = "splitload-host"
 path = "src/main.rs"
 
 [dependencies]
-akis-bridge = { path = "../bridge" }
+splitload-bridge = { path = "../bridge" }
 tokio = { workspace = true, features = ["net", "io-util"] }
 serde_json.workspace = true
 

@@ -4,13 +4,13 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use akis_engine::{Engine, EngineError, Job, Options, Result};
+use splitload_engine::{Engine, EngineError, Job, Options, Result};
 use support::{Rules, spawn};
 
 const MB: usize = 1024 * 1024;
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("akis-test-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("splitload-test-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
@@ -124,14 +124,14 @@ async fn pause_then_resume_keeps_bytes() {
     tokio::time::sleep(Duration::from_millis(1500)).await;
     handle.pause();
     assert!(matches!(handle.wait().await, Err(EngineError::Cancelled)));
-    assert!(dir.join("test file.bin.akis-part.json").exists());
+    assert!(dir.join("test file.bin.splitload-part.json").exists());
 
     let handle = engine.start(job, conns(4));
     let progress = handle.progress.clone();
     let path = handle.wait().await.unwrap();
     assert!(progress.borrow().resumed);
     assert_eq!(std::fs::read(path).unwrap(), *srv.data);
-    assert!(!dir.join("test file.bin.akis-part.json").exists());
+    assert!(!dir.join("test file.bin.splitload-part.json").exists());
 }
 
 #[tokio::test(flavor = "multi_thread")]

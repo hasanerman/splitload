@@ -1,25 +1,25 @@
 use std::process::Stdio;
 use std::time::Duration;
 
-use akis_bridge::{Request, Response, serve_at};
 use serde_json::json;
+use splitload_bridge::{Request, Response, serve_at};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 
 fn endpoint(tag: &str) -> String {
     #[cfg(windows)]
-    return format!(r"\\.\pipe\akis-host-test-{tag}-{}", std::process::id());
+    return format!(r"\\.\pipe\splitload-host-test-{tag}-{}", std::process::id());
     #[cfg(unix)]
     return format!(
-        "{}/akis-host-test-{tag}-{}.sock",
+        "{}/splitload-host-test-{tag}-{}.sock",
         std::env::temp_dir().display(),
         std::process::id()
     );
 }
 
 async fn run_host(endpoint: &str, msg: &serde_json::Value) -> Response {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_akis-host"))
-        .env("AKIS_BRIDGE_ENDPOINT", endpoint)
+    let mut child = Command::new(env!("CARGO_BIN_EXE_splitload-host"))
+        .env("SPLITLOAD_BRIDGE_ENDPOINT", endpoint)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()

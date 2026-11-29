@@ -3,15 +3,15 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-use akis_bridge::{Request, Response};
+use splitload_bridge::{Request, Response};
 
 const MAX_MESSAGE: usize = 1 << 20;
 const START_WAIT: Duration = Duration::from_secs(10);
 
 #[cfg(windows)]
-const APP_EXE: &str = "akis-desktop.exe";
+const APP_EXE: &str = "splitload-desktop.exe";
 #[cfg(not(windows))]
-const APP_EXE: &str = "akis-desktop";
+const APP_EXE: &str = "splitload-desktop";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -27,7 +27,7 @@ async fn main() {
 }
 
 async fn deliver(req: Request) -> Response {
-    if let Ok(resp) = akis_bridge::send(&req).await {
+    if let Ok(resp) = splitload_bridge::send(&req).await {
         return resp;
     }
     if req == Request::Ping {
@@ -39,7 +39,7 @@ async fn deliver(req: Request) -> Response {
     let deadline = tokio::time::Instant::now() + START_WAIT;
     while tokio::time::Instant::now() < deadline {
         tokio::time::sleep(Duration::from_millis(250)).await;
-        if let Ok(resp) = akis_bridge::send(&req).await {
+        if let Ok(resp) = splitload_bridge::send(&req).await {
             return resp;
         }
     }

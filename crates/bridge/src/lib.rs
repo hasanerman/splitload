@@ -6,7 +6,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 
-pub const HOST_NAME: &str = "app.akis.host";
+pub const HOST_NAME: &str = "app.splitload.host";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_MESSAGE: u64 = 1 << 20;
 const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
@@ -58,7 +58,7 @@ impl Response {
 }
 
 pub fn endpoint() -> String {
-    if let Ok(custom) = std::env::var("AKIS_BRIDGE_ENDPOINT") {
+    if let Ok(custom) = std::env::var("SPLITLOAD_BRIDGE_ENDPOINT") {
         return custom;
     }
     let user: String = std::env::var("USERNAME")
@@ -141,7 +141,7 @@ mod platform {
     const ERROR_PIPE_BUSY: i32 = 231;
 
     pub fn name_for(user: &str) -> String {
-        format!(r"\\.\pipe\akis-bridge-{user}")
+        format!(r"\\.\pipe\splitload-bridge-{user}")
     }
 
     pub async fn connect(name: &str) -> io::Result<NamedPipeClient> {
@@ -193,7 +193,7 @@ mod platform {
     pub fn name_for(user: &str) -> String {
         let dir = std::env::var("XDG_RUNTIME_DIR")
             .unwrap_or_else(|_| std::env::temp_dir().to_string_lossy().into_owned());
-        format!("{dir}/akis-bridge-{user}.sock")
+        format!("{dir}/splitload-bridge-{user}.sock")
     }
 
     pub async fn connect(name: &str) -> io::Result<UnixStream> {

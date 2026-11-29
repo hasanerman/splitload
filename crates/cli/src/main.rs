@@ -2,12 +2,16 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use akis_engine::{Engine, EngineError, Job, Options, Phase, SpeedLimit};
 use clap::Parser;
 use indicatif::{ProgressBar, ProgressStyle};
+use splitload_engine::{Engine, EngineError, Job, Options, Phase, SpeedLimit};
 
 #[derive(Parser)]
-#[command(name = "akis", version, about = "fast multi-connection downloader")]
+#[command(
+    name = "splitload",
+    version,
+    about = "fast multi-connection downloader"
+)]
 struct Args {
     url: String,
     #[arg(short, long, default_value = ".")]

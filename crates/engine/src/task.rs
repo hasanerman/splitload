@@ -108,7 +108,7 @@ pub struct Engine {
 impl Engine {
     pub fn new() -> Result<Self> {
         let client = Client::builder()
-            .user_agent(concat!("akis/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("splitload/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(30))
             .pool_max_idle_per_host(32)
@@ -185,7 +185,7 @@ async fn download(
             .unwrap_or("download"),
     );
     tokio::fs::create_dir_all(&job.dir).await?;
-    let part = job.dir.join(format!("{name}.akis-part"));
+    let part = job.dir.join(format!("{name}.splitload-part"));
     let jpath = Journal::path_for(&part);
 
     let mut journal = Journal::new(
