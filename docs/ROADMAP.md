@@ -1,0 +1,93 @@
+# roadmap
+
+## engine design rules
+
+1. never slower than a single connection. start with 2 connections, add more only while measured speed grows, drop back on 429/503, refused connections or timeouts.
+2. never trust the disk state more than the journal. snapshot segments, fsync data, then write the journal atomically.
+3. never write a corrupted file silently. every range request carries `If-Range`; a 200 instead of 206 aborts as "remote file changed".
+4. never ask the server for compressed bytes (`Accept-Encoding: identity`), byte offsets must match the file.
+5. be polite. per-host limits are learned, not guessed. getting the user's ip banned is a bug.
+
+## done
+
+- probe with `Range: bytes=0-0` instead of HEAD
+- dynamic segmentation with work stealing (largest remaining segment is split)
+- adaptive connection count (`ramp.rs`)
+- crash-safe resume (tested with hard kill)
+- fallback for servers without range support or without content-length
+- retry with exponential backoff + jitter, honours `Retry-After`
+- global speed limit
+- sha256 verification
+- windows-safe file names, reserved names, unique `name (1).ext`
+- local test server with per-connection throttling and connection limits
+
+## next: engine
+
+- [ ] remember per-host connection limit across downloads
+- [ ] queue + scheduler (max parallel downloads, per-host fairness)
+- [ ] mirror / multi-source: same file from several urls, segments spread across mirrors
+- [ ] refresh expired links: when a signed url dies, ask the browser extension for a fresh one and keep the bytes
+- [ ] cookies, referer and auth headers forwarded from the browser
+- [ ] proxy / socks5 per download
+- [ ] disk-space check before preallocation
+- [ ] hls / dash (m3u8, mpd) segment downloader + mux
+- [ ] torrent / magnet (later, maybe via librqbit)
+- [ ] md5 / sha1 / sha512, auto-detect `.sha256` files next to the url
+- [ ] post-download actions: open, extract, move by category, run antivirus scan
+
+## next: app (tauri)
+
+- [ ] tauri v2 shell, engine runs in the rust side, ui gets progress events
+- [ ] segment map visual (each connection as a live bar)
+- [ ] clipboard watcher, drag & drop links, batch paste
+- [ ] categories by type, smart folders
+- [ ] tray, notifications, schedule (start at night, shutdown when done)
+- [ ] dark / light, keyboard first, accessible
+- [ ] auto update via github releases
+
+## next: browser extension
+
+- [ ] manifest v3 extension for chrome, edge, firefox
+- [ ] native messaging host (no local http port to attack)
+- [ ] capture downloads with cookies and headers
+- [ ] media sniffer for page videos
+
+## idm gaps we fix
+
+| idm | akis |
+|---|---|
+| windows only, closed source, paid, license nags | open source, windows / mac / linux |
+| fixed connection count, can get you rate limited | adaptive connection count |
+| no checksum verification | sha256 built in, auto-detect later |
+| expired links usually mean starting over | link refresh keeps downloaded bytes |
+| dated win32 ui | modern ui, live segment map |
+| browser integration via dll injection style hooks | standard manifest v3 + native messaging |
+| no real cli / api | engine is a library, cli included, local api later |
+| no torrent, weak hls | planned |
+| resume metadata can break on crash | journal with fsync ordering, tested by hard kill |
+
+## risks
+
+- **429 / ip bans:** mitigated by ramp, needs per-host memory
+- **http/2:** many connections to one host may be multiplexed into one tcp connection, so no speed gain. if a host speaks h2, force separate http/1.1 connections or accept the limit
+- **antivirus scanning the .akis-part file:** can lock it and break rename, so retry rename with backoff
+- **network drives / fat32:** no sparse files, 4 gb limit on fat32, check before preallocating
+- **sleep / hibernate:** connections die silently, read timeout + resume covers it
+- **signed urls bound to ip or cookie:** must forward the browser's cookies, user agent and referer exactly
+- **disk full mid-download:** preallocation catches it at start; check free space first
+
+## similar projects
+
+| project | stack | notes |
+|---|---|---|
+| aria2 | c++ | cli engine, http / ftp / bittorrent / metalink, the reference |
+| free download manager | c++ / qt | mature, closed source |
+| motrix | electron + aria2 | nice ui, heavy, slowed down |
+| gopeed | go + flutter | cross platform, http + bt, extension api |
+| ab download manager | kotlin compose | open source idm-like, active |
+| xtreme download manager (xdm) | java / c# | open source idm clone, video capture |
+| jdownloader 2 | java | file hosters, captcha, link grabber |
+| persepolis | python + aria2 | aria2 gui |
+| uget | c / gtk | linux classic |
+| neat download manager | native | light, free, closed source |
+| axel, pget, surge | c / go | small multi-connection cli tools |
