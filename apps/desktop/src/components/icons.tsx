@@ -68,6 +68,13 @@ export const CheckIcon = (p: P) => (
   </Svg>
 );
 
+export const GearIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z" />
+    <path d="M13 8.9V7.1l-1.6-.4a3.8 3.8 0 0 0-.4-1l.9-1.4-1.2-1.2-1.4.9a3.8 3.8 0 0 0-1-.4L7.9 2H6.1l-.4 1.6a3.8 3.8 0 0 0-1 .4l-1.4-.9-1.2 1.2.9 1.4a3.8 3.8 0 0 0-.4 1L1 7.1v1.8l1.6.4c.1.4.2.7.4 1l-.9 1.4 1.2 1.2 1.4-.9c.3.2.6.3 1 .4l.4 1.6h1.8l.4-1.6c.4-.1.7-.2 1-.4l1.4.9 1.2-1.2-.9-1.4c.2-.3.3-.6.4-1z" />
+  </Svg>
+);
+
 export function Mark({ size = 18 }: P) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true">
