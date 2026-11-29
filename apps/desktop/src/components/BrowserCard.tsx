@@ -11,6 +11,7 @@ export function BrowserCard() {
   const [browsers, setBrowsers] = useState<BrowserInfo[]>([]);
   const [folder, setFolder] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (localStorage.getItem(DISMISS_KEY)) return;
@@ -79,10 +80,25 @@ export function BrowserCard() {
               <ol>
                 <li>{t("bcStep1")}</li>
                 <li>{t("bcStep2")}</li>
-                <li>
-                  {t("bcStep3")} <code>{folder}</code>
-                </li>
+                <li>{t("bcStep3")}</li>
               </ol>
+              <div className="connect-path">
+                <code>{folder}</code>
+                <button
+                  className="btn btn--quiet"
+                  onClick={() =>
+                    navigator.clipboard.writeText(folder).then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1600);
+                    })
+                  }
+                >
+                  {copied ? t("bcCopied") : t("bcCopy")}
+                </button>
+                <button className="btn btn--quiet" onClick={() => bridge.openFolder(folder)}>
+                  {t("bcOpenFolder")}
+                </button>
+              </div>
               <p className="connect-wait">{t("bcWaiting")}</p>
             </div>
           )}
